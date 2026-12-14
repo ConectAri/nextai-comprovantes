@@ -106,3 +106,30 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - As regras seguem os moldes de redação desta base.
 - A conferência de correção é por amostra; não há gabarito campo a campo.
 
+
+---
+
+## 2026-12-14. Sessão 5 (Tarefa 3.1: busca do comprovante). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Criar `src/nextai/busca.py`: resolver o fornecedor (exato ou aproximado com candidato único, margem e confirmação), ligar por CNPJ, filtrar por data e valor, agrupar por protocolo e gravar `busca.parquet`, sem decidir ação nem checar permissão.
+- Medir a identificação nos 200 do gabarito, sem ajustar para casos específicos.
+
+**Produzido:** `src/nextai/busca.py`, `src/nextai/avaliacao.py`, centro de custo padrão em `cadastros.py`, `tests/test_busca.py`, `tests/test_avaliacao.py`, decisões D-021 a D-023 e `docs/avaliacao.md`.
+
+**Erros achados e corrigidos pela própria IA durante a sessão:**
+- **Avaliação das listas:** a primeira versão comparava a lista de protocolos do gabarito como um texto só (0 de 25) e depois contava o `...` de lista cortada como protocolo.
+- **Pagamento sem data:** era ignorado em pedido só com o mês; ao passar a contá-lo, 21 pedidos com "ontem" viraram `multiplos` sem nada que conferisse. Agora ele só impede o `unico`.
+- **Data no futuro:** um pagamento datado de 2062 podia ser escolhido em pedido só com o valor (nenhum caso atual).
+
+**Ajustes feitos depois de ver o gabarito:** a D-023 (data no futuro), notada em um desacordo; é uma regra geral. A regra do nome aproximado **não** foi afrouxada para recuperar os 10 envios perdidos.
+
+**Método:** a margem de similaridade e o teste de risco das alternativas usaram só os pedidos sem gabarito e o cadastro.
+
+**Aceito:** (a preencher após a revisão)
+
+**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+
+**Riscos e limites:**
+- 120 escolhas certas em 120 no gabarito não garantem erro zero.
+- A regra atual do nome aproximado deixa de enviar em casos de grafia errada (D-021, aguarda decisão).

@@ -252,7 +252,7 @@ Exemplos de pedidos sem gabarito. `<FORNECEDOR>` substitui o nome; `9` represent
 | Folha | 500 | `PED-0835` (e-mail) | "…folha de pagamento de 08/2026? Valor 9.999.999,99." | Sem fornecedor; `menciona_folha` | Só RH e Finanças (regra 1) |
 | Mês e valor sem pagamento | 400 citam mês e valor | `PED-0834` (CSV) | "…pagamento da `<FORNECEDOR>` de abril, no valor de 99.999,99." | Extrai os dois | Ver abaixo |
 
-**Para a busca:** nos 349 pedidos sem gabarito com fornecedor cadastrado, mês e valor, o fornecedor não tem nenhum pagamento no mês citado. Os comprovantes de 2026 vão de janeiro a outubro. Tudo indica casos "sem comprovante" (regra 5), a confirmar na busca.
+**Para a busca:** nos 349 pedidos sem gabarito com fornecedor cadastrado, mês e valor, o fornecedor não tem nenhum pagamento no mês citado. Os comprovantes de 2026 vão de janeiro a outubro. A busca confirmou: os 390 pedidos sem gabarito com mês e valor que não são de folha saem como `nenhum`, assim como os 99 com "ontem" (ver `avaliacao.md`).
 
 ### 9.5 Limites
 

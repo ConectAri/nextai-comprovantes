@@ -37,7 +37,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Por que as três:** o perfilamento achou fornecedores diferentes (CNPJ diferente) com nomes de até 93 de similaridade (ver `qualidade_dados.md`, seção 5). Um limiar de similaridade sozinho não separa erro de grafia de outra empresa.
 - **Validação:** medir nos 200 do gabarito; o limiar e a margem serão justificados pelos dados, sem ajustar caso a caso.
 - **Como reverter:** as três condições ficam na busca do comprovante; retirar uma é uma mudança localizada, mas aumenta o risco de envio indevido.
-- **Status:** Hipótese.
+- **Status:** Hipótese. Implementada em `src/nextai/busca.py`; limiar, margem e resultado em D-021.
 
 ## D-005. Ordem de precedência das regras
 
@@ -117,7 +117,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Escolha:** (c). Pagamento sem data ou sem valor em todas as cópias não é enviado: `escalar`. Data inválida conta como ausente. Na extração, o registro continua bloqueado só se for truncado ou cortado, não tiver protocolo (D-010) ou tiver valor negativo ou zero (D-013).
 - **Justificativa:** a resposta deve citar fornecedor, data e valor, e na dúvida não se envia. O bloqueio é por pagamento porque uma cópia do mesmo protocolo pode completar a outra.
 - **Validação (a fazer):** medir no gabarito com o motor de decisão. Até aqui, os 100 envios têm data e valor, o que é compatível com a regra, mas é evidência fraca: só cerca de 2% dos pagamentos são atingidos.
-- **Implementação:** pendente; entra na etapa de decisão, com teste próprio. A coluna `elegivel_envio` não aplica esta regra.
+- **Implementação:** na busca (`Pagamento.escolhido`, em `src/nextai/busca.py`), com teste próprio: o pagamento sem data ou sem valor aparece como candidato, mas nunca é o escolhido. A coluna `elegivel_envio` não aplica esta regra.
 - **Como reverter:** retirar a condição do motor de decisão.
 - **Status:** Adotada (hipótese a validar no gabarito).
 
@@ -180,3 +180,44 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Como reverter:** `RE_FORNECEDOR` em `extracao.py`.
 - **Status:** Adotada.
 
+## D-021. Nome aproximado: limiar, margem e o que é "ambíguo"
+
+- **Contexto:** a tarefa da busca pede candidato único com similaridade 85 ou mais, margem clara sobre o segundo e confirmação por data ou valor (D-004). Faltava definir a margem e o que fazer com o nome ambíguo.
+- **Escolha:**
+  - Margem de **10 pontos** (rapidfuzz `ratio`), que em nomes de 20 letras equivale a umas duas letras trocadas.
+  - Concorrem os nomes do cadastro e os nomes pagos fora dele. Um nome de fora nunca é aceito como aproximado.
+  - Nome ambíguo com algum pagamento compatível: `multiplos`, mesmo com um só candidato, com a flag `fornecedor_ambiguo`. Sem nenhum: `nenhum`. A resposta deve pedir a razão social completa ou o CNPJ, não a data.
+  - Folha: o fornecedor é o do cadastro com centro de custo padrão `CC-RH-02`. Folha junto com o nome de outro fornecedor é ambíguo.
+- **Medido (pedidos sem gabarito e cadastro):** 1.299 das 1.805 empresas têm outra diferente com similaridade 85 ou mais (515 com 90 ou mais; máximo 95,8). Das menções não exatas com um único nome acima de 85 (147), só 2 têm margem menor que 10: quem filtra é a exigência de nome único, e a margem é uma segunda trava.
+- **Custo da regra:** 289 pedidos sem gabarito ficam `ambiguo` (271 deles com um único pagamento compatível). Nos 200 com gabarito, são os 10 envios que a busca não acha.
+- **Alternativas medidas, não adotadas:**
+  - (A) entre os nomes com 85 ou mais, aceitar quando só um tem pagamento com **data e valor** compatíveis: resolveria 284 pedidos;
+  - (B) exigir data e valor e manter a margem de 10, permitindo outros nomes acima de 85: resolveria 110.
+  - Teste de risco: em 2.073 pedidos sem gabarito com nome exato, data, valor e pagamento único, retirei o fornecedor certo. Em 1.563 há vizinho com 85 ou mais, e A e B não escolheriam nenhum pagamento errado (0 casos). É uma estimativa: usa o nome certo, não um nome com erro, e 0 em 1.563 não prova risco zero.
+- **Por que não adotei:** elas afrouxam uma condição de segurança definida na D-004; a troca precisa ser decidida, não presumida.
+- **Limite:** o nome que só bate exatamente com um fornecedor fora do cadastro não é "exato", porque a regra fala em razão social do cadastro. Nenhum dos 8.000 pedidos cai nesse caso.
+- **Como reverter:** `LIMIAR_NOME`, `MARGEM_NOME` e `resolver_fornecedor`, em `src/nextai/busca.py`.
+- **Status:** Hipótese (aguarda a escolha entre a regra atual, A e B).
+
+## D-022. O que é um pagamento compatível com o pedido
+
+- **Contexto:** alguns pagamentos não têm data ou valor em nenhuma cópia; eles podem ou não ser o que o pedido descreve.
+- **Escolha:**
+  - Compatível: nada contradiz e ao menos a data ou o valor confere.
+  - Em pedido **sem valor** (só dia ou mês), o pagamento sem data conta como possível: impede que outro seja tratado como único. Sozinho, não vale como achado (`nenhum`).
+  - Em pedido com valor, o pagamento sem valor não conta: o valor exato é uma evidência muito mais forte que o mês.
+- **Justificativa:** um mês não distingue pagamentos; na dúvida, perguntar (regra 3).
+- **Medido:** 5 pedidos sem gabarito deixam de ser `unico`. Nas listas de vários pagamentos do gabarito, a conferência cai de 20 para 16 de 25, porque o gabarito não lista pagamentos sem data; a ação esperada não muda (perguntar).
+- **Limite:** em pedido só com o valor, um pagamento sem valor do mesmo fornecedor é ignorado. Contá-lo tiraria o `unico` de cerca de 900 pedidos.
+- **Como reverter:** função `compativel`, em `src/nextai/busca.py`.
+- **Status:** Hipótese.
+
+## D-023. Data no futuro conta como data ausente
+
+- **Contexto:** 313 registros têm data posterior à data de referência (163 em 2027 e 150 em 2062), provavelmente erro de digitação do ano. O perfilamento só os sinalizava.
+- **Escolha:** na busca, a data no futuro conta como ausente: outra cópia pode completá-la e, sem isso, o pagamento não é enviado (D-014).
+- **Justificativa:** um comprovante não pode ser de um pagamento futuro, e a resposta citaria a data errada.
+- **Origem:** notado ao analisar um desacordo com o gabarito; a regra é geral. Nenhum `unico` atual escolhia um desses registros.
+- **Limite:** as 151 datas de 2016 também parecem erro de digitação, mas são datas possíveis e ficam como estão.
+- **Como reverter:** retirar `_sem_data_impossivel`, em `src/nextai/busca.py`.
+- **Status:** Adotada.
