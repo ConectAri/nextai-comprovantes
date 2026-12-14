@@ -104,7 +104,7 @@ Qualquer uso de LLM precisa de justificativa (o que as regras não resolveram), 
 └── data/                    # NÃO versionado (raw/, processed/)
 ```
 
-O formato exato das colunas do `predicoes.csv` deve seguir o do gabarito de treino. Confira antes de gerar.
+`predicoes.csv`: apenas os 7.800 pedidos sem gabarito (excluir os 200 do treino), mas o agente roda nos 8.000 para medir nos 200. Colunas: `id_pedido`, `acao` (`enviar`, `pedir_informacao` ou `escalar`), `protocolo`, `arquivo`, `justificativa`, `resposta_rascunho`. O site grafa algumas com inicial maiúscula, mas diz seguir o padrão do CSV de treino (minúsculas): usar minúsculas e manter os nomes das colunas em uma constante única no código.
 
 ## 7. Convenções de código
 
