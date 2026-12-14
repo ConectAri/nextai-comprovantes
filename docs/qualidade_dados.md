@@ -1,0 +1,194 @@
+# Qualidade dos dados dos comprovantes
+
+**Versão v1 (14/12/2026): perfilamento e parsers.** A seção 6 descreve a tabela única gerada por `src/nextai/parsers/`. Na seção 4, a coluna "Proposta" mistura o que a extração já faz (normalizar e sinalizar) com o que fica para a busca e a decisão (identificar fornecedor, escolher a via, checar permissão).
+
+- Fonte dos números: `scripts/perfilar_base.py`. O detalhe por arquivo fica em `data/processed/perfil.json`, fora do Git.
+- Para reproduzir: `python scripts/perfilar_base.py`.
+- Exemplos mascarados: nomes, CNPJ, contas e códigos de barras foram omitidos; protocolos aparecem pela metade. Em CNPJ, `9` representa um dígito qualquer.
+- `arquivo:linha` permite conferir o caso no arquivo original. Em XML, a linha é a do início do registro.
+
+## 1. Inventário
+
+175 arquivos, **150.000 registros** (igual ao esperado).
+
+| Formato | Arquivos | Layout | Arquivos com o layout | Registros |
+|---|---|---|---|---|
+| XML | 100 | v1 (`<pagamento>`) | 60 (50 só v1, 10 mistos) | 27.482 |
+| | | v2 (`<Registro>`) | 50 (40 só v2, 10 mistos) | 22.511 |
+| TXT | 50 | `;` com cabeçalho | 20 | 20.000 |
+| | | `\|` sem cabeçalho | 15 | 14.999 |
+| | | largura fixa (103) | 15 | 15.000 |
+| Excel | 25 | 49 abas com cabeçalho (mais 9 ocultas, sem registros) | 25 | 50.008 |
+
+| Formato | Codificação | Fim de linha |
+|---|---|---|
+| XML | UTF-8 (100) | LF |
+| TXT | UTF-8 (27), ASCII (15), Latin-1/CP1252 (8) | LF (39); CRLF e LF misturados no mesmo arquivo (11) |
+| Excel | XLSX (XML interno) | não se aplica |
+
+Nos 8 arquivos não UTF-8, os bytes são iguais em Latin-1 e CP1252.
+
+## 2. Reconciliação do total
+
+| Formato | Registros |
+|---|---|
+| XML | 49.993 |
+| TXT | 49.999 |
+| Excel | 50.008 |
+| **Total** | **150.000** |
+
+- Os arquivos não têm todos o mesmo tamanho: XML 93×500 e 7×499; TXT 49×1.000 e 1×999; Excel 17×2.000 e 8×2.001. As diferenças se compensam.
+- **Não são registros:** 20 cabeçalhos, 9 cabeçalhos repetidos, 98 linhas em branco e 16 rodapés nos TXT; 32 linhas `TOTAL`, 65 linhas em branco, títulos acima do cabeçalho e 9 abas `aux` nos Excel.
+- **Conferência independente pelos rodapés:** a quantidade declarada bate em 16 de 16 rodapés TXT. A soma dos valores bate em 44 de 44 (12 TXT delimitados e 32 Excel; o rodapé de largura fixa só traz a quantidade). Isso valida a contagem e a leitura de valores nesses arquivos, não nos demais.
+- **Por protocolo:** 147.208 protocolos distintos + 1.841 segundos registros de um mesmo protocolo + 951 registros sem protocolo utilizável = 150.000.
+
+### Linhas que não se encaixam em nenhum layout
+
+| Origem | Casos | Composição | Situação |
+|---|---|---|---|
+| XML | 431 blocos | 422 `&` sem escape, 6 tags sem fechamento, 3 registros truncados | 428 recuperados por inteiro; 3 incompletos |
+| TXT | 225 linhas | 93 com delimitador faltando, 68 sobrando, 64 com largura diferente de 103 | 161 recuperadas por inteiro; 64 incompletas |
+
+## 3. O que o dicionário de layouts não diz
+
+- TXT têm **rodapé de controle** (`TOTAL|quantidade|soma` ou `99999999TOTAL 000001000`); Excel têm linha `TOTAL`.
+- Excel usam **três famílias de nomes de coluna** (`ID/Fornecedor` em 10 arquivos, `Protocolo/Favorecido` em 10, `protocolo/data_pgto/vlr/razao_social/destino` em 5), em 17 ordens diferentes, com cabeçalho entre a linha 1 e a 5.
+- XML têm três elementos raiz: `comprovantes` (50), `Lote` (40) e `lote` (10).
+- Datas aparecem em 7 representações: `DD/MM/AAAA`, `DD/MM/AA`, `AAAA-MM-DD`, `DD-mmm-AAAA` (mês em português), `AAAAMMDD`, data do Excel e número serial do Excel.
+- A forma de pagamento tem 12 grafias para PIX, TED e boleto; a via aparece como `1`/`2` ou `1ª via`/`2ª via`.
+- Nomes com apóstrofo nas abas (`Fev-26'`) e `(cópia)` no nome do arquivo **não indicam duplicata**: abas do mesmo arquivo não compartilham nenhum protocolo, e os arquivos `(cópia)` compartilham só de 30 a 50 dos cerca de 1.980 protocolos com outros arquivos.
+
+## 4. Anomalias
+
+O código de cada linha é a chave em `perfil.json`. "Arq." é a quantidade de arquivos afetados (a lista completa está no JSON).
+
+### 4.1 Estrutura
+
+| Código | Descrição | Casos | Arq. | Exemplo | Proposta |
+|---|---|---|---|---|---|
+| `xml_arquivo_mal_formado` | Arquivo que um parser XML comum rejeita inteiro | 10 | 10 | `export_banco_011.xml` | Ler registro a registro |
+| `xml_e_comercial_sem_escape` | `&` literal no nome | 422 | 3 | `export_banco_011.xml:124` `<nome>… & …</nome>` | Escapar antes de ler |
+| `xml_tag_sem_fechamento` | `<CC>` ou `<tipo>` sem fechar | 6 | 4 | `lote_202602_19.xml:203` `<CC>…<Conta …>` | Fechar a tag |
+| `xml_registro_truncado` | Arquivo termina no meio do registro | 3 | 3 | `pagamentos_jul_71.xml:502` `<Registro protocolo="PAG-` | Marcar como incompleto; nunca enviar |
+| `txt_delimitador_faltando` | Dois campos grudados | 93 | 20 | `CNAB_0806.txt:119` `R$ 4.101,12<favorecido>` | Cortar onde os dois campos voltam a ser válidos |
+| `txt_delimitador_sobrando` | Delimitador duplicado | 68 | 15 | `CNAB_0207.txt:45` `2026-07-02\|\|<favorecido>` | Remover o campo vazio extra |
+| `txt_largura_diferente_de_103` | Linha cortada | 64 | 14 | `CNAB_1410.txt:368` (61 caracteres) | Marcar como incompleto; não usar campo cortado |
+| `txt_cabecalho_repetido` | Cabeçalho no meio dos dados | 9 | 3 | `pagamentos_032.txt:252` | Ignorar |
+| `txt_linha_em_branco` | Linha vazia | 98 | 12 | `CNAB_2104.txt:27` | Ignorar |
+| `txt_rodape_total` | Rodapé de controle | 16 | 16 | `CNAB_0207.txt:1001` `TOTAL\|1000\|<soma>` | Não é registro; usar para conferir |
+| `txt_nao_utf8` | Arquivo em Latin-1/CP1252 | 8 | 8 | `CNAB_0806.txt` | Tentar UTF-8; se falhar, Latin-1 |
+| `excel_cabecalho_fora_da_linha_1` | Títulos acima do cabeçalho (casos = abas) | 39 | 21 | `Controle de pagamentos v10.xlsx`, aba `Abr-26`, linha 3 | Procurar a linha do cabeçalho |
+| `excel_rodape_total` | Linha de soma | 32 | 18 | `Controle de pagamentos v10.xlsx`, aba `Abr-26`, linha 1004 | Não é registro |
+| `excel_linha_em_branco` | Linha vazia no meio dos dados | 65 | 9 | `Pagamentos 02-2026 (cópia).xlsx`, aba `Fev-26`, linha 16 | Ignorar |
+| `excel_aba_oculta_auxiliar` | Aba `aux` oculta (forma e código) | 9 | 9 | `Controle de pagamentos v19.xlsx`, aba `aux` | Ignorar |
+
+### 4.2 Protocolo, data e valor
+
+| Código | Descrição | Casos | Arq. | Exemplo | Proposta |
+|---|---|---|---|---|---|
+| `protocolo_vazio` | Sem protocolo | 933 | 172 | `export_banco_003.xml:1201` | Ver D-010 |
+| `protocolo_fora_do_padrao` | Protocolo cortado (linha truncada) | 18 | 12 | `CNAB_1410.txt:603` `PAG2026` | Tratar como sem protocolo |
+| `data_vazia` | Sem data | 1.207 | 172 | `export_banco_003.xml:80` | Não completar |
+| `data_invalida` | Data que não existe (30/02, 31/04, mês 13, mês `xxx`) | 578 | 160 | `export_banco_005.xml:695` `30/02/26`; `export_banco_003.xml:474` `2026-13-07` | Tratar como sem data |
+| `data_fora_de_2026` | Ano 2016 | 151 | 92 | `export_banco_007.xml:3532` | Sinalizar; não corrigir sozinho |
+| `data_no_futuro` | Depois de 14/12/2026 (163 em 2027, 150 em 2062) | 313 | 132 | `export_banco_011.xml:1365` `2027-02-02` | Sinalizar; não corrigir sozinho |
+| `valor_vazio` | Sem valor | 1.149 | 175 | `export_banco_003.xml:255` | Não completar |
+| `valor_negativo` | Valor menor que zero | 454 | 145 | `export_banco_003.xml:2111` `-11002.24` | Ver D-013 |
+| `valor_zero` | Valor zero | 323 | 132 | `export_banco_005.xml:1890` `R$ 0,00` | Ver D-013 |
+| `valor_muito_alto` | R$ 500 mil ou mais (mediana: R$ 4.001,80). Pode ser legítimo | 200 | 112 | `export_banco_007.xml:3203` `1.320.817,00` | Sinalizar; não é erro comprovado |
+
+### 4.3 Favorecido, CNPJ, centro de custo, forma e via
+
+| Código | Descrição | Casos | Arq. | Exemplo | Proposta |
+|---|---|---|---|---|---|
+| `cnpj_vazio` | Sem CNPJ | 1.720 | 174 | `export_banco_003.xml:376` | Identificar pelo nome, só se for exato |
+| `cnpj_incompleto` | Faltam dígitos | 781 | 163 | `export_banco_003.xml:782` `99.999.999/9999-9` | Completar só se o cadastro der um único resultado |
+| `cnpj_com_espaco` | Espaço depois da barra | 695 | 145 | `export_banco_003.xml:2793` `99.999.999/ 9999-99` | Remover o espaço |
+| `cnpj_com_letra_o` | Letra `O` no lugar de zero | 638 | 149 | `export_banco_003.xml:4760` `99.9O9.999/9999-99` | Trocar por `0` |
+| `cnpj_fora_do_cadastro` | 18 CNPJs que não estão na aba `fornecedores` | 1.277 | 173 | `export_banco_003.xml:4452` | Aceitar o CNPJ; não casar por nome parecido |
+| `favorecido_sem_sufixo_societario` | Falta `Ltda`, `ME`, `EPP` etc. | 1.261 | 174 | `export_banco_003.xml:485` | Usar o CNPJ como chave |
+| `favorecido_grafia_diferente` | Erro de grafia | 1.152 | 171 | `export_banco_003.xml:573` `COMUNICACA` em vez de `COMUNICACAO` | Usar o CNPJ como chave |
+| `favorecido_outro_nome` | Nome cortado em linha truncada | 2 | 2 | `CNAB_1410.txt:368` | Usar o CNPJ como chave |
+| `favorecido_em_caixa_alta` | Tudo maiúsculo fora da largura fixa | 1.437 | 159 | `export_banco_003.xml:1935` | Normalizar |
+| `favorecido_sem_cnpj_e_nome_parecido` | Sem CNPJ utilizável e nome só parecido | 37 | 30 | `export_banco_008.xml:1772` | Não enviar só pelo nome |
+| `favorecido_sem_cnpj_e_nome_desconhecido` | Sem CNPJ utilizável e nome não reconhecido | 1 | 1 | `relatorio_tesouraria_8.xlsx`, aba `Abr-26`, linha 11 | Não enviar só pelo nome |
+| `favorecido_vazio` / `conta_vazia` | Registros truncados do XML | 3 | 3 | `pagamentos_jul_71.xml:502` | Incompleto |
+| `centro_custo_vazio` | Sem centro de custo | 1.593 | 174 | `export_banco_003.xml:760` | Padrão do fornecedor (regra 2) |
+| `centro_custo_grafia_variante` | Sem hífen, em minúsculas ou sem o prefixo `CC-` | 1.489 | 174 | `export_banco_003.xml:409` `CCMKT01`; `export_banco_005.xml:78` `cc-com-07` | Normalizar |
+| `centro_custo_inexistente` | Código que não está no cadastro | 1.494 | 175 | `export_banco_003.xml:58` `CC-FIN-97` | Ver D-011 |
+| `forma_com_grafia_variada` | Difere de `PIX`, `TED`, `BOL` | 97.849 | 160 | `export_banco_003.xml:14` `Bol.` | Normalizar |
+| `forma_vazia` / `via_vazia` | 64 linhas cortadas do TXT e 3 XML truncados | 67 | 17 | `pagamentos_jul_71.xml:502` | Incompleto |
+
+### 4.4 Registros repetidos
+
+| Código | Descrição | Casos | Arq. | Exemplo | Proposta |
+|---|---|---|---|---|---|
+| `protocolo_repetido_copia_identica` | Mesmo protocolo, mesmos dados e via | 1.341 | 175 | `export_banco_003.xml:222` `PAG-2026-***038` | Um pagamento (regra 3) |
+| `protocolo_repetido_2a_via_com_mesmos_dados` | Original e 2ª via | 500 | 146 | `export_banco_003.xml:859` `PAG-2026-***235` | Vale a 2ª via (regra 3) |
+| `protocolo_repetido_codigo_de_barras_diferente` | Boleto repetido com códigos de barras diferentes | 298 | 130 | `export_banco_005.xml:194` `PAG-2026-***017` | Nunca usar o código de barras como chave |
+
+"Casos" conta protocolos; "arquivos" conta só o do primeiro registro de cada par.
+
+Nenhum protocolo repetido tem data, valor, CNPJ, centro de custo, forma ou conta divergentes, depois de normalizados e ignorando campos vazios. O código de barras ficou fora dessa comparação.
+
+## 5. Achados que afetam a busca e a decisão
+
+1. **Data + valor + CNPJ nunca se repete entre protocolos diferentes** (entre os registros com os três campos legíveis). É uma boa chave quando o pedido traz os três.
+2. **Nome parecido não é o mesmo fornecedor.** Entre os 18 fornecedores fora do cadastro, há nomes com até 93 de similaridade (rapidfuzz) com uma empresa cadastrada que difere em uma palavra, e 4 que diferem só no sufixo (`S.A.`, `Ltda`), sempre com CNPJ diferente. Casar por nome aproximado, sozinho, pode levar a envio indevido, inclusive com limiar 90. A lista está em `perfil.json`, chave `fornecedores_fora_do_cadastro`.
+3. **Quando o centro de custo existe e o fornecedor está no cadastro, ele é sempre igual ao padrão do fornecedor** (143.217 de 143.217).
+
+4. **Correção em relação à v0: centro de custo sem o prefixo `CC-`.** A v0 contava 463 registros como centro inexistente (ex.: `RH-01`). Com o prefixo, os 463 existem no cadastro e, nos 452 com fornecedor cadastrado, são iguais ao padrão do fornecedor. São variantes de grafia.
+5. **Nomes de arquivo decompostos (NFD).** 6 arquivos têm acento guardado como letra mais sinal no disco. A tabela grava o nome em NFC, como no gabarito; sem isso, 6 dos 100 envios não seriam achados pelo nome do arquivo.
+
+## 6. Tabela única de comprovantes
+
+Gerada por `PYTHONPATH=src python -m nextai.parsers`, com destino em `data/processed/comprovantes.parquet` (fora do Git).
+
+- **Linhas:** 150.000 (XML 49.993, TXT 49.999, Excel 50.008).
+- **Colunas normalizadas:** `protocolo`, `data`, `valor`, `favorecido`, `cnpj`, `centro_custo`, `forma`, `conta_destino`, `via`. Cada uma tem a sua `*_original`.
+- **Origem:** `formato`, `layout`, `arquivo`, `aba` (só Excel) e `linha`.
+- **Controle:** `defeitos` (códigos desta página), `incompleto` e `elegivel_envio`.
+- **O que não é completado:** data inválida, valor vazio e CNPJ incompleto ficam nulos. Campo atingido pelo corte de uma linha fica nulo.
+- **Dado sensível:** `conta_destino` e `conta_destino_original` têm a conta completa, e o original pode ter código de barras. O arquivo exige o mesmo cuidado de `data/raw/`. O código de barras nunca vai para a coluna normalizada.
+
+### Elegibilidade para envio (só o registro, sem avaliar permissão)
+
+| Motivo | Registros |
+|---|---|
+| Incompleto ou truncado (3 XML e 64 TXT) | 67 |
+| Sem protocolo (D-010) | 951 |
+| Valor negativo ou zero (D-013) | 777 |
+| **Elegíveis** (um registro pode ter mais de um motivo) | **148.274** |
+
+Entre os elegíveis, 1.752 não têm data e 1.138 não têm valor. Quase nunca outra cópia do mesmo protocolo completa o dado: 1.733 pagamentos ficam sem data e 1.129 sem valor (ver D-014).
+
+**Conferência com o gabarito (só medição):** os 100 envios são achados por protocolo e arquivo, todos elegíveis e com data e valor.
+
+### Códigos que a extração não marca
+
+- Do arquivo ou da aba, e não de um registro: `xml_arquivo_mal_formado`, `txt_nao_utf8`, `excel_cabecalho_fora_da_linha_1`, `excel_aba_oculta_auxiliar`.
+- De linhas que não são registros: `txt_cabecalho_repetido`, `txt_linha_em_branco`, `txt_rodape_total`, `excel_rodape_total`, `excel_linha_em_branco`.
+- De comparação entre registros, que fica para a busca: `protocolo_repetido_*`.
+
+### Códigos de segurança (0 casos na base atual)
+
+Existem para um dado novo não passar em silêncio: `txt_linha_irrecuperavel`, `xml_registro_irrecuperavel`, `valor_ilegivel`, `cnpj_formato_diferente`, `conta_formato_diferente`, `forma_desconhecida`, `via_desconhecida`, `favorecido_cortado_em_40`.
+
+Arquivo com layout, coluna ou trecho não reconhecido interrompe a execução com erro, em vez de ser descartado.
+
+## 7. Decisões que estavam pendentes
+
+| Assunto | Registros | Decisão |
+|---|---|---|
+| Sem protocolo | 951 | D-010: não enviar; escalar |
+| Centro de custo inexistente | 1.494 | D-011: padrão do fornecedor só com CNPJ exato |
+| Fornecedor fora do cadastro e sem centro de custo | 16 | D-012: escalar |
+| Valor negativo ou zero | 777 | D-013: inválido |
+| Elegível sem data ou sem valor | 1.752 e 1.138 | D-014: escalar o pagamento sem data ou sem valor em todas as cópias (hipótese, ainda não implementada) |
+
+## 8. Limites desta versão
+
+- As anomalias listadas são as que os scripts procuram; pode haver outras (por exemplo, valor ou data errados, mas plausíveis).
+- A recuperação de linhas quebradas é heurística. A quantidade é conferida pelos rodapés na leitura; a soma dos valores foi conferida pelo perfilador, só nos arquivos com rodapé de soma.
+- A separação entre "erro de grafia" e "outro nome" usa similaridade 85. É só descritiva: o limiar da busca ainda será definido.
+- Um registro pode ter mais de um problema; os casos não podem ser somados entre linhas.

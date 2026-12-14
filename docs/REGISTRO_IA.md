@@ -30,3 +30,54 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - O cronograma e as horas são estimativas, não medições.
 - A ordem de precedência das regras é uma hipótese até ser validada nos 200 do gabarito.
 - Leituras automáticas de páginas podem ser resumidas ou desatualizadas; conferir no original.
+
+---
+
+## 2026-12-14. Sessão 2 (Tarefa 2.1: inventário e perfilamento). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Perfilar os 175 arquivos de comprovantes, somente leitura, comparando com o dicionário de layouts: formato, codificação, layout, contagem, linhas fora do layout, reconciliação com 150.000 e anomalias com exemplos mascarados. Sem esquema final e sem commit.
+
+**Produzido:** `requirements.txt`, `scripts/perfilar_base.py`, `tests/test_perfilar_base.py`, `docs/qualidade_dados.md` (v0) e `data/processed/perfil.json` (fora do Git).
+
+**Erros das primeiras versões, achados e corrigidos pela própria IA durante a sessão:**
+- **Colunas do Excel:** uma terceira família de nomes não estava mapeada; cerca de 10 mil registros apareciam com campos vazios.
+- **Rodapés dos TXT:** eram contados como registros (150.016 em vez de 150.000).
+- **Validadores rígidos demais:** 5 linhas quebradas não eram recuperadas; a soma dos rodapés denunciou.
+- **Fornecedores fora do cadastro:** eram classificados como erro de grafia de outra empresa.
+- **Detecção de layout TXT:** contava o rodapé como linha de dados; um teste com arquivo pequeno pegou.
+
+**Aceito:** (a preencher após a revisão)
+
+**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+
+**Riscos e limites:**
+- O perfilador não é o parser final; a recuperação de linhas quebradas é heurística.
+- Só há conferência independente (rodapés) para quantidade e soma de parte dos arquivos.
+
+---
+
+## 2026-12-14. Sessão 3 (Tarefa 2.2: parsers e esquema único). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Registrar as decisões D-010 a D-013 e atualizar a D-004.
+- Criar um parser por formato e a tabela única, com valores originais e normalizados, defeitos marcados e registros incompletos inelegíveis. Gravar em Parquet, com testes e ruff.
+
+**Produzido:** `src/nextai/` (cadastros e parsers), `pyproject.toml`, quatro arquivos de teste, `pyarrow` no `requirements.txt`, atualização de `docs/DECISOES.md` (D-014 em aberto) e `docs/qualidade_dados.md` (v1).
+
+**Erros achados e corrigidos pela própria IA durante a sessão:**
+- **Nomes de arquivo (NFD):** só 94 dos 100 envios do gabarito eram achados; com NFC, 100.
+- **Centro de custo sem `CC-`:** o perfilador da sessão 2 contava 463 códigos válidos como inexistentes. Corrigido no parser e no perfilador; números atualizados.
+- **Teste frágil:** um teste de documentação dos códigos por expressão regular foi removido.
+
+**Dependência nova:** `pyarrow`, para gravar o Parquet. A primeira tentativa de instalação foi negada pelo controle de permissões do Claude Code; a mesma instalação, repetida ao fim, foi permitida.
+
+**Aceito:**
+- Recomendação da IA para a D-014: não enviar, e escalar, o pagamento sem data ou sem valor em todas as cópias (hipótese a validar no gabarito).
+
+**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+
+**Riscos e limites:**
+- A recuperação de linhas quebradas é heurística.
+- A conferência com o gabarito cobre só os 100 envios e não valida os demais registros.
+

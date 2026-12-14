@@ -33,7 +33,10 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 
 - **Contexto:** a regra 5 diz para não aproximar nem inventar um registro, mas o gabarito de treino manda enviar quando há "erro de grafia ou valor aproximado" e o pagamento ainda é identificável.
 - **Hipótese:** tolerar variações de grafia e de valor **somente quando resultam em um único candidato plausível**. Dois ou mais candidatos: perguntar (regras 3 e 6). Nenhum candidato plausível: escalar (regra 5). A permissão (regras 1 e 2) é sempre verificada **antes** de enviar.
-- **Validação:** medir nos 200 do gabarito; o limiar de similaridade será justificado pelos dados, sem ajustar caso a caso.
+- **Erro de grafia no fornecedor (atualizado em 14/12/2026):** só envia se as três condições valerem juntas: (1) um único candidato; (2) margem clara de similaridade sobre o segundo melhor; (3) confirmação por data ou valor. Nome parecido, sozinho, nunca basta.
+- **Por que as três:** o perfilamento achou fornecedores diferentes (CNPJ diferente) com nomes de até 93 de similaridade (ver `qualidade_dados.md`, seção 5). Um limiar de similaridade sozinho não separa erro de grafia de outra empresa.
+- **Validação:** medir nos 200 do gabarito; o limiar e a margem serão justificados pelos dados, sem ajustar caso a caso.
+- **Como reverter:** as três condições ficam na busca do comprovante; retirar uma é uma mudança localizada, mas aumenta o risco de envio indevido.
 - **Status:** Hipótese.
 
 ## D-005. Ordem de precedência das regras
@@ -60,3 +63,60 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Contexto:** o ambiente local usa Python 3.14.6; o requisito é 3.11 ou maior.
 - **Escolha:** manter 3.14; se algum pacote não instalar, usar Python 3.12 e registrar aqui.
 - **Status:** Adotada.
+
+## D-009. ETL determinístico com ML apenas como apoio
+
+- **Contexto:** a ideia inicial era usar ML no pipeline; o erro mais grave é enviar a quem não tem permissão, e o gabarito tem só 200 exemplos.
+- **Escolha:** ETL (extrair, transformar, carregar) determinístico e decisão final por regras. ML/LLM apenas para busca aproximada de fornecedores e extração de campos difíceis, com ganho e custo medidos. Um modelo de "segunda opinião" só poderia rebaixar enviar para perguntar ou escalar.
+- **Justificativa:** auditabilidade, previsibilidade e zero envio indevido; pouco dado rotulado para treinar um classificador com segurança.
+- **Como reverter:** substituir o motor de decisão por um modelo exigiria novo conjunto rotulado e validação dos envios indevidos.
+- **Status:** Adotada.
+
+## D-010. Registro sem protocolo nunca é enviado
+
+- **Contexto:** 951 registros não têm protocolo utilizável (933 vazios e 18 cortados), e o `predicoes.csv` pede o protocolo do comprovante enviado.
+- **Opções:** (a) enviar usando só o arquivo como referência; (b) nunca enviar e escalar.
+- **Escolha:** (b). Quando o pagamento achado não tem protocolo, a ação é `escalar`.
+- **Justificativa:** confirmado no gabarito de treino: 100 de 100 envios têm protocolo e arquivo. Sem protocolo, também não há como saber se dois registros são o mesmo pagamento (regra 3).
+- **Como reverter:** retirar a condição de protocolo da elegibilidade do registro.
+- **Status:** Adotada.
+
+## D-011. Centro de custo inexistente
+
+- **Contexto:** 1.494 registros trazem um código que não está no cadastro (a primeira contagem, 1.957, incluía 463 códigos válidos escritos sem o prefixo `CC-`, hoje tratados como variante de grafia). A regra 2 só diz o que fazer quando o centro de custo está ausente.
+- **Opções:** (a) escalar sempre; (b) tratar como ausente; (c) tratar como ausente só com o fornecedor identificado com segurança.
+- **Escolha:** (c). O código é tratado como ausente e vale o centro padrão do fornecedor **somente se o fornecedor for identificado por CNPJ exato**; senão, `escalar`.
+- **Justificativa:** o centro de custo define quem pode receber o comprovante. Identificar o fornecedor por nome abriria caminho para envio indevido.
+- **Alcance:** em 1.437 o CNPJ está escrito corretamente e é do cadastro; em 10, só depois de corrigir espaço ou letra O; 32 não têm CNPJ utilizável; 15 são de fornecedor fora do cadastro.
+- **A definir na tarefa da política:** se o CNPJ corrigido (10 casos) conta como "exato". Até lá, não contar.
+- **Como reverter:** trocar o tratamento na regra 2 para `escalar` sempre.
+- **Status:** Hipótese.
+
+## D-012. Fornecedor fora do cadastro e registro sem centro de custo
+
+- **Contexto:** há 18 CNPJs fora da aba `fornecedores`. Para eles não existe centro de custo padrão.
+- **Opções:** (a) inferir pelo nome parecido; (b) escalar.
+- **Escolha:** (b). Fornecedor fora do cadastro e registro sem centro de custo: `escalar`.
+- **Justificativa:** sem centro de custo não há como checar a permissão. Na dúvida, nunca enviar.
+- **Como reverter:** incluir o fornecedor no cadastro, com o centro padrão, resolve sem mudar o código.
+- **Status:** Adotada.
+
+## D-013. Valor negativo ou zero
+
+- **Contexto:** 454 registros têm valor negativo e 323 têm valor zero. O dicionário não diz se são estornos válidos.
+- **Opções:** (a) tratar como comprovante válido; (b) tratar como inválido.
+- **Escolha:** (b). O registro é inválido e não pode ser enviado.
+- **Justificativa:** um comprovante de pagamento deveria ter valor positivo; se for estorno, cabe ao financeiro avaliar.
+- **Como reverter:** retirar a condição de valor da elegibilidade do registro.
+- **Status:** Hipótese.
+
+## D-014. Dados incompletos: o que não é enviado
+
+- **Contexto:** o pedido é que registros incompletos ou truncados nunca sejam enviados. Há também registros estruturalmente inteiros, mas sem data ou sem valor. Dos 146.439 pagamentos (protocolos) com algum registro elegível, 2.846 ficam sem data ou sem valor mesmo olhando todas as cópias (1.733 sem data, 1.129 sem valor).
+- **Opções:** (a) enviar mesmo sem data ou valor; (b) bloquear, na extração, todo registro sem data ou sem valor; (c) bloquear, na decisão, o pagamento sem data ou sem valor em todas as cópias.
+- **Escolha:** (c). Pagamento sem data ou sem valor em todas as cópias não é enviado: `escalar`. Data inválida conta como ausente. Na extração, o registro continua bloqueado só se for truncado ou cortado, não tiver protocolo (D-010) ou tiver valor negativo ou zero (D-013).
+- **Justificativa:** a resposta deve citar fornecedor, data e valor, e na dúvida não se envia. O bloqueio é por pagamento porque uma cópia do mesmo protocolo pode completar a outra.
+- **Validação (a fazer):** medir no gabarito com o motor de decisão. Até aqui, os 100 envios têm data e valor, o que é compatível com a regra, mas é evidência fraca: só cerca de 2% dos pagamentos são atingidos.
+- **Implementação:** pendente; entra na etapa de decisão, com teste próprio. A coluna `elegivel_envio` não aplica esta regra.
+- **Como reverter:** retirar a condição do motor de decisão.
+- **Status:** Adotada (hipótese a validar no gabarito).
