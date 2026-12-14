@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import openpyxl
@@ -23,6 +23,7 @@ class Solicitante:
 class Cadastros:
     nome_por_cnpj: dict[str, str]  # chave: só os dígitos do CNPJ
     centros: frozenset[str]
+    centro_padrao_por_cnpj: dict[str, str] = field(default_factory=dict)
 
 
 def ler_cadastros(base: Path) -> Cadastros:
@@ -32,15 +33,19 @@ def ler_cadastros(base: Path) -> Cadastros:
         for linha in livro["centros_de_custo"].iter_rows(min_row=2, values_only=True)
         if linha[0]
     )
-    nomes = {
-        re.sub(r"\D", "", str(cnpj)): str(razao)
-        for razao, cnpj, *_ in livro["fornecedores"].iter_rows(
-            min_row=2, values_only=True
-        )
-        if cnpj
-    }
+    nomes: dict[str, str] = {}
+    padrao: dict[str, str] = {}
+    for razao, cnpj, *resto in livro["fornecedores"].iter_rows(
+        min_row=2, values_only=True
+    ):
+        if not cnpj:
+            continue
+        chave = re.sub(r"\D", "", str(cnpj))
+        nomes[chave] = str(razao)
+        if resto and resto[0]:
+            padrao[chave] = str(resto[0]).strip()
     livro.close()
-    return Cadastros(nomes, centros)
+    return Cadastros(nomes, centros, padrao)
 
 
 def ler_solicitantes(base: Path) -> tuple[Solicitante, ...]:
