@@ -26,6 +26,7 @@ PESSOAS = (
     Solicitante("Pessoa Um", "um@exemplo.test", "Tech", "U1"),
     Solicitante("Pessoa Dois", "dois@exemplo.test", "Marketing", "U2"),
     Solicitante("Pessoa Três", "tres@exemplo.test", "Finanças", "U3"),
+    Solicitante("Pessoa Quatro", "quatro@exemplo.test", "RH", "U4"),
 )
 DIA = date(2026, 3, 10)
 
@@ -274,6 +275,79 @@ def test_copias_com_centros_diferentes_escalam():
 
 def test_escolhido_que_sumiu_da_tabela_escala():
     assert decidir(um_achado=achado(linha=999))["acao"] == "escalar"
+
+
+# ---------------------------------------------------------------- centro x padrão
+
+DE_RH = "quatro@exemplo.test"
+
+
+def da_folha(centro="CC-RH-02", **campos) -> dict:
+    return comprovante(cnpj=CNPJ_FOLHA, centro_custo=centro, **campos)
+
+
+@pytest.mark.parametrize("ordem", d.ORDENS)
+@pytest.mark.parametrize("email", ["um@exemplo.test", DE_RH])
+def test_folha_com_centro_de_outra_area_escala(email, ordem):
+    um_achado = achado(fornecedor_cnpj=CNPJ_FOLHA)
+    de_folha = pedido(email, menciona_folha=True)
+
+    x = decidir(de_folha, um_achado, da_folha("CC-TI-01"), ordem=ordem)
+
+    assert (x["acao"], x["regra_aplicada"], x["protocolo"]) == (
+        "escalar",
+        "regra_2",
+        None,
+    )
+
+
+@pytest.mark.parametrize("ordem", d.ORDENS)
+def test_pagamento_comum_com_centro_diferente_do_padrao_escala(ordem):
+    # Quem pede é da área do centro escrito: sem a regra, receberia.
+    cadastros = Cadastros(
+        CADASTROS.nome_por_cnpj, CENTROS, {CNPJ: "CC-FIN-01", CNPJ_FOLHA: "CC-RH-02"}
+    )
+
+    x = d.decidir_todos(
+        [pedido()], [achado()], [comprovante()], cadastros, PESSOAS, ordem
+    )[0]
+
+    assert (x["acao"], x["regra_aplicada"]) == ("escalar", "regra_2")
+    assert "difere do padrão do fornecedor" in x["justificativa"]
+
+
+@pytest.mark.parametrize("ordem", d.ORDENS)
+def test_centro_igual_ao_padrao_continua_enviando(ordem):
+    assert decidir(ordem=ordem)["acao"] == "enviar"
+
+
+@pytest.mark.parametrize("ordem", d.ORDENS)
+def test_folha_para_rh_continua_enviando(ordem):
+    um_achado = achado(fornecedor_cnpj=CNPJ_FOLHA)
+    de_folha = pedido(DE_RH, menciona_folha=True)
+
+    x = decidir(de_folha, um_achado, da_folha(), ordem=ordem)
+
+    assert (x["acao"], x["regra_aplicada"]) == ("enviar", "regra_1")
+
+
+def test_codigo_inexistente_segue_a_d011_e_nao_conta_como_divergente():
+    x = decidir(None, None, comprovante(centro_custo="CC-XX-99"))
+
+    assert x["acao"] == "enviar"
+
+
+@pytest.mark.parametrize("cnpj", [CNPJ_FOLHA, None])  # None: ligado pelo nome
+def test_candidato_do_fornecedor_da_folha_conta_como_folha(cnpj):
+    um_achado = achado("multiplos", fornecedor_cnpj=CNPJ_FOLHA)
+    registro = comprovante(cnpj=cnpj, centro_custo="CC-TI-01")
+    so_o_dia = {"valor_mencionado_min": None, "valor_mencionado_max": None}
+
+    de_tech = decidir(pedido(**so_o_dia), um_achado, registro)
+    de_rh = decidir(pedido(DE_RH, **so_o_dia), um_achado, registro)
+
+    assert (de_tech["acao"], de_tech["regra_aplicada"]) == ("escalar", "regra_1")
+    assert de_rh["acao"] == "pedir_informacao"
 
 
 # ---------------------------------------------------------------- respostas e saída

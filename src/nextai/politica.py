@@ -45,8 +45,9 @@ class Caso:
     fornecedor_ambiguo: bool = False
     so_inelegivel: bool = False
     centro: str | None = None  # do pagamento escolhido; None: dúvida
+    centro_escrito: str | None = None  # o que o registro traz, se existe no cadastro
     centros_candidatos: tuple[str | None, ...] = ()
-    centro_do_fornecedor: str | None = None  # só a ordem alternativa usa
+    centro_do_fornecedor: str | None = None  # padrão do fornecedor identificado
     falta: str | None = None  # o que o pedido ainda não disse
 
 
@@ -81,12 +82,16 @@ def cnpj_exato(registro: dict) -> bool:
 
 
 def centro_do_pagamento(
-    registro: dict, copias: Sequence[dict], cadastros: Cadastros
+    registro: dict,
+    copias: Sequence[dict],
+    cadastros: Cadastros,
+    cnpj_identificado: str | None = None,
 ) -> str | None:
     """O centro de custo que decide a permissão. None quando há dúvida.
 
     Vale o do registro. Ausente ou inexistente: o padrão do fornecedor, só com CNPJ
-    exato (D-011, D-012). Outra cópia com um centro diferente: dúvida.
+    exato (D-011, D-012). Outra cópia com um centro diferente: dúvida. Pagamento do
+    fornecedor da folha conta como folha (D-029).
     """
     centro = registro["centro_custo"]
     if centro not in cadastros.centros:
@@ -96,7 +101,14 @@ def centro_do_pagamento(
     if centro not in cadastros.centros:
         return None
     das_copias = {c["centro_custo"] for c in copias} & set(cadastros.centros)
-    return centro if das_copias <= {centro} else None
+    if not das_copias <= {centro}:
+        return None
+    # Só restringe: quem já estava em dúvida continua em dúvida.
+    padrao = cadastros.centro_padrao_por_cnpj
+    donos = registro["cnpj"], cnpj_identificado
+    if any(padrao.get(cnpj) == CENTRO_DA_FOLHA for cnpj in donos):
+        return CENTRO_DA_FOLHA
+    return centro
 
 
 def _negar(area: str | None, centro: str | None, centros: Centros) -> Veredito:
@@ -213,6 +225,23 @@ def regra_3_mais_de_um_pagamento(caso: Caso, centros: Centros) -> Veredito | Non
             "Regra 3: mais de um pagamento com a mesma data e o mesmo valor.",
         )
     return Veredito(PEDIR, "regra_3", f"Regra 3: {motivo}; pedir {falta}.", falta)
+
+
+def centro_difere_do_padrao(caso: Caso, centros: Centros) -> Veredito | None:
+    """Pagamento único com centro escrito diferente do padrão do fornecedor: dúvida.
+
+    Sem isto, um pagamento com o centro errado iria para a área errada (D-029).
+    """
+    if caso.status_busca != "unico" or caso.centro_escrito is None:
+        return None
+    if caso.centro_escrito == caso.centro_do_fornecedor:
+        return None
+    return Veredito(
+        ESCALAR,
+        "regra_2",
+        "Regra 2: o centro de custo do pagamento difere do padrão do fornecedor; "
+        "não há como confirmar a permissão.",
+    )
 
 
 def permissao_e_envio(caso: Caso, centros: Centros) -> Veredito | None:

@@ -55,6 +55,7 @@ POR_STATUS: tuple[Regra, ...] = (
     regras.regra_6_informacao_minima,
     regras.regra_5_sem_comprovante,
     regras.regra_3_mais_de_um_pagamento,
+    regras.centro_difere_do_padrao,  # antes do único caminho que envia
     regras.permissao_e_envio,
 )
 ORDENS = {
@@ -147,9 +148,10 @@ def montar_caso(
     cadastros: Cadastros,
 ) -> regras.Caso:
     status = achado["status_busca"]
+    identificado = achado["fornecedor_cnpj"]
     candidatos = tuple(
         regras.centro_do_pagamento(
-            p.escolhido() or p.registros[0], p.registros, cadastros
+            p.escolhido() or p.registros[0], p.registros, cadastros, identificado
         )
         for p in map(pagamentos.get, achado["protocolos_candidatos"])
         if p
@@ -160,7 +162,10 @@ def montar_caso(
     fornecedor = cadastros.nome_por_cnpj.get(achado["fornecedor_cnpj"])
     # Sem registro, data, valor ou razão social não há o que enviar: fica em dúvida.
     if registro and fornecedor and pagamento.data and pagamento.valor is not None:
-        centro = regras.centro_do_pagamento(registro, pagamento.registros, cadastros)
+        centro = regras.centro_do_pagamento(
+            registro, pagamento.registros, cadastros, identificado
+        )
+    escrito = registro["centro_custo"] if registro else None
     certo = achado["resolucao_fornecedor"] in ("exato", "aproximado", "folha")
     return regras.Caso(
         area=area,
@@ -169,6 +174,7 @@ def montar_caso(
         fornecedor_ambiguo="fornecedor_ambiguo" in achado["flags"],
         so_inelegivel="so_candidato_inelegivel" in achado["flags"],
         centro=centro,
+        centro_escrito=escrito if escrito in cadastros.centros else None,
         centros_candidatos=candidatos,
         centro_do_fornecedor=cadastros.centro_padrao_por_cnpj.get(
             achado["fornecedor_cnpj"]
