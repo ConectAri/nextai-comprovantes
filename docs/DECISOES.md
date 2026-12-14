@@ -12,7 +12,8 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Opções:** (a) grafia literal do site; (b) minúsculas do CSV de treino.
 - **Escolha:** (b) `id_pedido, acao, protocolo, arquivo, justificativa, resposta_rascunho`.
 - **Justificativa:** o texto do site remete explicitamente ao padrão do treino; minúsculas também evitam erro em comparações sensíveis a maiúsculas. A coluna `justificativa` corresponde à `motivo` do treino.
-- **Como reverter:** os nomes ficam em uma constante única no código; a troca é de uma linha.
+- **Estilo do arquivo (tarefa 3.4):** UTF-8 sem BOM e aspas só quando necessário, como no treino. O fim de linha é LF, por escolha explícita; o treino usa CRLF.
+- **Como reverter:** os nomes ficam em uma constante única no código; a troca é de uma linha. O fim de linha está em `gravar_csv` (`src/nextai/predicoes.py`).
 - **Status:** Adotada.
 
 ## D-002. Quantidade de linhas do `predicoes.csv` (7.800 versus 8.000)
@@ -288,14 +289,26 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Como reverter:** `src/nextai/mascaramento.py`.
 - **Status:** Adotada.
 
-## D-028. `protocolo` e `arquivo` só quando a ação é enviar
+## D-028. `protocolo` e `arquivo` por ação
 
-- **Contexto:** no treino, o gabarito também preenche esses campos em escaladas por permissão e, em perguntas, lista protocolos separados por `|`.
-- **Opções:** (a) preencher só em `enviar`; (b) imitar o gabarito.
-- **Escolha:** (a) no `decisoes.parquet`. O que a busca identificou fica em colunas internas (`protocolo_identificado`, `arquivo_identificado`, `protocolos_candidatos`).
-- **Justificativa:** um protocolo preenchido fora de `enviar` pode ser lido como comprovante a mandar. Como nada se perde, o formato do `predicoes.csv` pode ser decidido depois.
-- **A definir na 3.4:** se o `predicoes.csv` segue o padrão do gabarito.
-- **Status:** Hipótese.
+- **Contexto:** no treino, o gabarito preenche esses campos também em escaladas e, em perguntas, lista protocolos. O enunciado manda seguir o padrão do CSV de treino.
+- **Formato observado no treino (só a forma):** listas separadas por ` | `, em ordem crescente e cortadas em 6 itens com ` | ...`; `arquivo` sempre vazio em perguntas; escaladas com os dois campos ou com nenhum; listas só quando há pagamentos diferentes (2 ou mais).
+- **Opções:** (a) preencher só em `enviar`; (b) seguir o treino.
+- **Escolha:** (b) no `predicoes.csv`. O `decisoes.parquet` continua preenchendo só em `enviar`.
+
+  | ação e situação | `protocolo` | `arquivo` |
+  |---|---|---|
+  | `enviar` | o do pagamento | o do pagamento |
+  | `escalar` por falta de permissão, pagamento identificado | o identificado | o identificado |
+  | `pedir_informacao` com 2 ou mais candidatos | os candidatos | vazio |
+  | demais | vazio | vazio |
+
+- **Casos que o treino não mostra (ficam vazios):** pergunta com um só candidato; escalada sem permissão para nenhum de vários candidatos; escalada por resposta reprovada pela guarda.
+- **Justificativa:** a entrega segue o padrão pedido, e o financeiro vê qual pagamento motivou a escalada sem refazer a busca. A coluna `acao` é a única que autoriza envio.
+- **Medido nos 7.800:** `protocolo` preenchido em 3.602 `enviar`, 1.169 `escalar` e 991 perguntas (443 com lista cortada). 271 perguntas por vários pagamentos têm um só candidato e ficam vazias.
+- **Risco:** um sistema que anexe o arquivo sempre que houver nome de arquivo mandaria comprovante a quem não tem permissão. Quem consumir o CSV deve filtrar `acao = enviar`.
+- **Como reverter:** `python -m nextai.predicoes --formato estrito` preenche os dois só em `enviar`; para mudar o padrão, o `default` de `--formato` em `src/nextai/predicoes.py`.
+- **Status:** Adotada.
 
 ## D-029. Centro de custo escrito diferente do padrão do fornecedor
 

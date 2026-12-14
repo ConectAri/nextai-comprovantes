@@ -180,3 +180,28 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - O critério independente do estresse foi escrito pelo mesmo autor do motor.
 - Um pagamento da folha com centro de custo errado seria enviado à área desse centro (sem caso na base; regra geral proposta em `avaliacao.md`, não aplicada).
 
+---
+
+## 2026-12-14. Sessão 8 (Tarefa 3.4: geração do predicoes.csv). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Gerar o `predicoes.csv` com os 7.800 pedidos sem gabarito, na ordem `base`, sem alterar regra, limiar ou texto.
+- Preencher `protocolo` e `arquivo` no formato do treino, com opção estrita para voltar atrás; validar a saída, conferir determinismo e testar com dados sintéticos.
+
+**Produzido:** `src/nextai/predicoes.py`, `tests/test_predicoes.py`, `predicoes.csv`, D-028 como Adotada, nota de estilo na D-001 e o comando do pipeline no `CLAUDE.md`.
+
+**Medido:** 7.800 linhas (3.602 `enviar`, 2.237 `pedir_informacao`, 1.961 `escalar`); validação aprovada; mesmo SHA-256 em duas execuções e na cadeia refeita a partir de `data/raw`.
+
+**Mudanças em regras ou textos:** nenhuma.
+
+**Erro encontrado e corrigido:** a validação reaproveitava a chave de nome da busca, que apaga pontos, e deixava passar `nome.sobrenome`. Um teste sintético acusou.
+
+**Aceito:**
+
+**Rejeitado ou revisado manualmente:**
+
+**Riscos e limites:**
+- O CSV é público e traz razão social, data e valor dos pagamentos enviados, além de protocolos e nomes de arquivo.
+- `arquivo` preenchido em escaladas: só a coluna `acao` autoriza envio.
+- Não há gabarito para os 7.800: a validação confere forma e segurança, não se a ação está certa.
+

@@ -134,7 +134,9 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ruff check .
 pytest -q
-# pipeline completo: <comando a definir> -> gera predicoes.csv
+export PYTHONPATH=src    # pipeline completo, nesta ordem; gera predicoes.csv
+python -m nextai.parsers && python -m nextai.pedidos && python -m nextai.busca
+python -m nextai.decisao && python -m nextai.predicoes
 ```
 
 ## 8. Qualidade de dados
