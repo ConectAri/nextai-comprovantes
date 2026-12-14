@@ -7,7 +7,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from nextai import busca as b
-from nextai.cadastros import Cadastros
+from nextai.cadastros import Cadastros, CentroDeCusto
 
 ALFA, BETA = "11111111000111", "22222222000122"
 ZYXO_A, ZYXO_B = "33333333000133", "44444444000144"
@@ -24,7 +24,7 @@ CADASTROS = Cadastros(
         OMEGA_ENERGIA: "Omega Energia Ltda",
         FOLHA: "Folha de pagamento - Colaboradores",
     },
-    frozenset({"CC-TI-01", "CC-RH-02"}),
+    {"CC-TI-01": CentroDeCusto("Tech"), "CC-RH-02": CentroDeCusto("RH")},
     {ALFA: "CC-TI-01", FOLHA: "CC-RH-02"},
 )
 

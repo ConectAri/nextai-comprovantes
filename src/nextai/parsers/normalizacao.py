@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
@@ -143,7 +143,7 @@ def normalizar_cnpj(valor: object, layout: str) -> tuple[str | None, list[str]]:
 
 
 def normalizar_centro(
-    valor: object, cadastrados: frozenset[str]
+    valor: object, cadastrados: Collection[str]
 ) -> tuple[str | None, list[str]]:
     """'ccrh01', 'cc-rh-01', 'CC RH 01' e 'RH-01' viram 'CC-RH-01'."""
     bruto = texto(valor)
