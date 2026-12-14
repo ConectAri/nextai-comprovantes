@@ -81,3 +81,28 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - A recuperação de linhas quebradas é heurística.
 - A conferência com o gabarito cobre só os 100 envios e não valida os demais registros.
 
+---
+
+## 2026-12-14. Sessão 4 (Tarefa 2.3: leitura dos pedidos). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Ler os 8.000 pedidos (CSV, Slack, e-mail) para uma tabela única e extrair fornecedor, data, valor e forma, com regex e regras, sem LLM e sem decidir ação.
+- Área sempre pelo cadastro; gabarito em coluna separada; medir extração e catalogar casos difíceis.
+
+**Produzido:** `src/nextai/pedidos/`, `ler_solicitantes` em `cadastros.py`, três arquivos de teste, decisões D-015 a D-020 e a seção 9 de `docs/qualidade_dados.md`.
+
+**Erros achados e corrigidos pela própria IA durante a sessão:**
+- **Remetentes com acento:** 331 e-mails pareciam ter nome diferente do cadastro; era a leitura do cabeçalho.
+- **Nome de fornecedor atravessando a frase:** um teste com "Sou do RH. Comprovante da…" mostrou que o nome capturava a frase anterior.
+- **Faixa do valor aproximado:** a primeira versão usava uma unidade para cada lado; a medição contra os comprovantes mostrou que meia unidade cobre os casos.
+
+**Método para não contaminar com o gabarito:** amostras de texto e calibrações usaram só os pedidos sem gabarito (conferências de formato e identificação usaram os 8.000, sem as respostas); a função que monta a tabela não recebe o arquivo de treino.
+
+**Aceito:** (a preencher após a revisão)
+
+**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+
+**Riscos e limites:**
+- As regras seguem os moldes de redação desta base.
+- A conferência de correção é por amostra; não há gabarito campo a campo.
+

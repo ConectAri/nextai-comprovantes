@@ -1,6 +1,6 @@
-# Qualidade dos dados dos comprovantes
+# Qualidade dos dados
 
-**Versão v1 (14/12/2026): perfilamento e parsers.** A seção 6 descreve a tabela única gerada por `src/nextai/parsers/`. Na seção 4, a coluna "Proposta" mistura o que a extração já faz (normalizar e sinalizar) com o que fica para a busca e a decisão (identificar fornecedor, escolher a via, checar permissão).
+**Versão v2 (14/12/2026): comprovantes (seções 1 a 8) e pedidos (seção 9).** A seção 6 descreve a tabela única gerada por `src/nextai/parsers/`. Na seção 4, a coluna "Proposta" mistura o que a extração já faz (normalizar e sinalizar) com o que fica para a busca e a decisão (identificar fornecedor, escolher a via, checar permissão).
 
 - Fonte dos números: `scripts/perfilar_base.py`. O detalhe por arquivo fica em `data/processed/perfil.json`, fora do Git.
 - Para reproduzir: `python scripts/perfilar_base.py`.
@@ -192,3 +192,72 @@ Arquivo com layout, coluna ou trecho não reconhecido interrompe a execução co
 - A recuperação de linhas quebradas é heurística. A quantidade é conferida pelos rodapés na leitura; a soma dos valores foi conferida pelo perfilador, só nos arquivos com rodapé de soma.
 - A separação entre "erro de grafia" e "outro nome" usa similaridade 85. É só descritiva: o limiar da busca ainda será definido.
 - Um registro pode ter mais de um problema; os casos não podem ser somados entre linhas.
+
+## 9. Pedidos
+
+Gerados por `PYTHONPATH=src python -m nextai.pedidos`, com destino em `data/processed/pedidos.parquet` (fora do Git). O arquivo tem nomes, e-mails e o texto dos pedidos.
+
+### 9.1 Inventário
+
+| Origem | Pedidos | Identificação | Área escrita no pedido |
+|---|---|---|---|
+| CSV | 3.000 | nome e e-mail | coluna `area` |
+| Slack (JSON) | 3.000 | nome e id_slack | não há |
+| E-mail (.eml) | 2.000 | nome e e-mail | assinatura |
+
+- **331 e-mails** têm acento no remetente sem a codificação de cabeçalho. O leitor padrão do Python corrompe o nome; o leitor repara.
+- A área usada é sempre a do cadastro (24 solicitantes, D-015). Divergências entre a área declarada e a do cadastro: **0 em 5.000**.
+- O gabarito entra depois da extração, na coluna `gabarito`, só para avaliação. Amostras de texto e calibrações usaram só os 7.800 pedidos sem gabarito; as conferências de formato e de identificação usaram os 8.000, sem as respostas.
+
+### 9.2 Taxa de extração
+
+"Com indício" é contado por um detector mais solto que o extrator (por exemplo, qualquer `R$` ou dígito com vírgula). A taxa diz que nada com indício ficou sem extrair; **não** prova que o valor extraído está certo. A correção foi conferida por amostra (30 pedidos lidos contra o texto, sem erro) e pelas medições das decisões D-016, D-018 e D-019.
+
+| Campo | Extraídos | Base | Taxa |
+|---|---|---|---|
+| Fornecedor | 7.500 | 7.500 pedidos que não são de folha | 100% |
+| Data (dia ou período) | 4.872 | 4.872 com indício de data | 100% |
+| Valor (exato ou faixa) | 5.600 | 5.600 com indício de valor | 100% |
+| Forma de pagamento | 1.045 | 1.045 que citam PIX, TED ou boleto | 100% |
+| Área pelo cadastro | 8.000 | 8.000 | 100% |
+
+Dos 7.500 fornecedores extraídos: 6.689 batem exatamente com o cadastro; 432 têm grafia parecida (similaridade 85 ou mais); 46 estão sem o sufixo e têm um único nome possível; 333 não são reconhecidos no cadastro nem nos comprovantes.
+
+### 9.3 O que cada pedido traz
+
+| Combinação | Pedidos |
+|---|---|
+| Fornecedor, dia e valor | 2.572 |
+| Fornecedor e valor, sem data | 2.128 |
+| Fornecedor e mês | 1.300 |
+| Só o fornecedor | 1.000 |
+| Folha, com período e valor | 500 |
+| Fornecedor, mês e valor | 400 |
+| Fornecedor e dia ("ontem") | 100 |
+
+### 9.4 Catálogo de casos difíceis
+
+Exemplos de pedidos sem gabarito. `<FORNECEDOR>` substitui o nome; `9` representa um dígito. Use o id para abrir o original.
+
+| Caso | Pedidos | Exemplo | Texto mascarado | O que a extração faz | O que sobra para a busca ou a decisão |
+|---|---|---|---|---|---|
+| Só o fornecedor | 1.000 | `PED-0009` (CSV) | "Podem me mandar o comprovante da `<FORNECEDOR>`?" | Só o nome | Perguntar data ou valor (regra 6) |
+| Grafia errada | 432 | `PED-0039` (e-mail) | "…pagamento da `<FORNECEDOR>`, de 17 de junho, uns R$ 9,9 mil." | Guarda o nome como escrito e marca | As três condições da D-004 |
+| Nome sem sufixo | 46 | `PED-0902` (Slack) | "…pagamento da `<FORNECEDOR>` de maio, no valor de 99.999,99." | Guarda e marca | Completar só com candidato único |
+| Nome não reconhecido | 333 | `PED-0327` (Slack) | "…pagamento da `<FORNECEDOR>` de janeiro, no valor de R$ 99.999,99." | Guarda e marca | Provável sem comprovante (regra 5) |
+| Valor aproximado | 500 | `PED-0150` (e-mail) | "…paga em 1 de abril? Foi cerca de R$ 9,9 mil." | Faixa; valor exato nulo | Buscar dentro da faixa |
+| Data sem ano | 3.976 | `PED-0040` (Slack) | "…para a `<FORNECEDOR>`, feito em 23/03." | Infere o ano (D-016) | Nada |
+| "Ontem" | 100 | `PED-1558` (CSV) | "…pagamento da `<FORNECEDOR>` que saiu ontem." | Véspera do pedido (D-017) | Data de novembro, sem comprovantes na base |
+| Só o mês | 1.300 | `PED-0206` (e-mail) | "…comprovante da `<FORNECEDOR>` referente a maio?" | Período do mês (D-018) | Pode haver vários pagamentos (regra 3) |
+| Folha | 500 | `PED-0835` (e-mail) | "…folha de pagamento de 08/2026? Valor 9.999.999,99." | Sem fornecedor; `menciona_folha` | Só RH e Finanças (regra 1) |
+| Mês e valor sem pagamento | 400 citam mês e valor | `PED-0834` (CSV) | "…pagamento da `<FORNECEDOR>` de abril, no valor de 99.999,99." | Extrai os dois | Ver abaixo |
+
+**Para a busca:** nos 349 pedidos sem gabarito com fornecedor cadastrado, mês e valor, o fornecedor não tem nenhum pagamento no mês citado. Os comprovantes de 2026 vão de janeiro a outubro. Tudo indica casos "sem comprovante" (regra 5), a confirmar na busca.
+
+### 9.5 Limites
+
+- Os pedidos seguem poucos moldes. As regras cobrem os moldes da base; uma redação nova pode não ser extraída. Nesse caso o campo fica nulo e, se sobrar número no texto, o pedido recebe `numero_nao_extraido`.
+- Fornecedor escrito todo em minúsculas não é extraído.
+- A base não tem pedido com dois valores, duas datas ou dois fornecedores; esses caminhos só são exercitados pelos testes.
+- Códigos de `defeitos` dos pedidos: `fornecedor_nao_exato_no_cadastro`, `fornecedor_nao_extraido`, `varios_fornecedores`, `valor_aproximado`, `varios_valores`, `numero_nao_extraido`, `data_sem_ano`, `data_atribuida_ao_ano_anterior`, `data_posterior_ao_pedido`, `data_invalida`, `data_relativa`, `data_relativa_nao_suportada`, `varias_datas`, `varias_formas`, `solicitante_nao_cadastrado`, `solicitante_ambiguo`, `solicitante_identificado_so_por_nome`, `solicitante_nome_diverge_do_cadastro`, `assinatura_diverge_do_cadastro`, `area_declarada_diverge_do_cadastro`.
+

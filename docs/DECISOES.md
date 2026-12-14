@@ -120,3 +120,63 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Implementação:** pendente; entra na etapa de decisão, com teste próprio. A coluna `elegivel_envio` não aplica esta regra.
 - **Como reverter:** retirar a condição do motor de decisão.
 - **Status:** Adotada (hipótese a validar no gabarito).
+
+## D-015. Quem é o solicitante e qual é a sua área
+
+- **Contexto:** a área define a permissão. Ela aparece na coluna `area` do CSV e na assinatura dos e-mails, onde qualquer um pode escrever qualquer coisa.
+- **Opções:** (a) usar a área escrita no pedido; (b) usar o cadastro, identificando por e-mail, id_slack ou nome.
+- **Escolha:** (b). E-mail ou id_slack mandam. O nome só identifica quando o pedido não tem nenhum dos dois, e só se bater com uma única pessoa. **Um e-mail ou id desconhecido não cai para o nome.** A área declarada é guardada apenas para contar divergências.
+- **Justificativa:** evita que alguém de fora herde a permissão de um colega assinando com o nome dele.
+- **Medido:** os 8.000 pedidos são identificados por e-mail ou id_slack; nos 5.000 com área declarada, 0 divergências. A proteção só é exercitada pelos testes, porque a base não tem caso divergente.
+- **Como reverter:** a regra está em `src/nextai/pedidos/solicitante.py`.
+- **Status:** Adotada.
+
+## D-016. Data sem ano ("16/10", "5 de janeiro", "em março")
+
+- **Contexto:** 3.976 pedidos citam dia ou mês sem o ano.
+- **Opções:** (a) sempre o ano do pedido; (b) a ocorrência mais recente que não passa da data do pedido; (c) deixar sem data.
+- **Escolha:** (b). Ordem brasileira, dia/mês. Um dia ou mês posterior ao do pedido vai para o ano anterior.
+- **Justificativa:** comprovante é de pagamento já feito. Os pedidos são de novembro de 2026, e nenhum caso precisou recuar um ano.
+- **Medido (pedidos sem gabarito):** em 1.642 pedidos com dia sem ano, fornecedor e valor exatos e um único pagamento, o mês inferido é o do pagamento em todos.
+- **Como reverter:** trocar a inferência em `_interpretar`, em `src/nextai/pedidos/extracao.py`.
+- **Status:** Adotada.
+
+## D-017. Datas relativas e fuso
+
+- **Contexto:** "ontem" depende do dia do pedido. O Slack traz o horário em epoch, sem fuso.
+- **Opções:** dia corrido ou dia útil; UTC ou horário de São Paulo.
+- **Escolha:** "ontem" é o dia corrido anterior à data do pedido (também "hoje" e "anteontem", que não aparecem na base). Todos os horários são convertidos para `America/Sao_Paulo`. Outras expressões relativas ("semana passada", "sexta passada", "dia 16") ficam sem data e marcadas.
+- **Justificativa:** em São Paulo, os horários do Slack caem no mesmo expediente (8h a 17h) do CSV e do e-mail; em UTC, não.
+- **Limite:** não foi possível validar "dia corrido" contra os comprovantes: eles vão até outubro de 2026 e os pedidos são de novembro. Há 17 pedidos com "ontem" feitos numa segunda-feira (sem contar o treino).
+- **Como reverter:** `DIAS_ATRAS` em `extracao.py` e `FUSO` em `pedidos/comum.py`.
+- **Status:** Hipótese.
+
+## D-018. Mês citado vira período, e é o mês do pagamento
+
+- **Contexto:** "referente a março", "de maio", "folha de 07/2026" não apontam um dia. "Referente" e competência da folha poderiam indicar um mês diferente do pagamento.
+- **Opções:** (a) mês do pagamento; (b) mês de competência, com pagamento no mês seguinte.
+- **Escolha:** (a). O mês vira a faixa do primeiro ao último dia; `data_mencionada` fica nula.
+- **Medido (pedidos sem gabarito):** 487 de 487 pedidos de folha com valor exato foram pagos no mês citado. Nos 971 pedidos só com o mês e fornecedor cadastrado, o fornecedor tem pagamento no mês em todos.
+- **Como reverter:** alargar a faixa para o mês seguinte, na busca.
+- **Status:** Adotada.
+
+## D-019. Valor aproximado vira faixa
+
+- **Contexto:** "uns R$ 15,4 mil", "cerca de R$ 2,2 mil".
+- **Opções:** (a) tratar como exato; (b) percentual fixo (por exemplo, ±5%); (c) meia unidade do último dígito escrito (arredondamento); (d) uma unidade inteira (cobre também truncamento).
+- **Escolha:** (c). "15,4 mil" vira de 15.350 a 15.450. É aproximado o valor com "uns", "cerca de" e similares, ou escrito em "mil". `valor_mencionado` fica nulo; só `_min` e `_max` são preenchidos.
+- **Medido (pedidos sem gabarito):** nos 67 pedidos com fornecedor cadastrado, dia exato e um único pagamento dele no dia, a diferença ficou entre -0,44 e +0,49 da unidade escrita.
+- **Justificativa:** a faixa mais estreita que cobre os dados reduz o risco de um pagamento errado parecer o único candidato.
+- **Como reverter:** uma linha em `extrair_valores`.
+- **Status:** Adotada (hipótese a validar no gabarito).
+
+## D-020. Fornecedor mencionado: o que está escrito, sem resolver quem é
+
+- **Contexto:** o nome pode vir completo, sem o sufixo, com erro de grafia, ou não existir.
+- **Opções:** (a) casar com o cadastro já na extração; (b) guardar o texto escrito e deixar a identificação para a busca.
+- **Escolha:** (b). A extração pega o nome que começa com maiúscula depois de "da", "para", "pra" ou "fornecedor". Quando não bate exatamente com o cadastro, o pedido recebe `fornecedor_nao_exato_no_cadastro`. Duas menções diferentes do mesmo campo (fornecedor, data ou valor) deixam o campo nulo.
+- **Justificativa:** escolher o fornecedor é decidir, e tem risco de envio indevido (D-004).
+- **Limite:** nome escrito todo em minúsculas não é extraído (fica marcado). A base não tem esse caso.
+- **Como reverter:** `RE_FORNECEDOR` em `extracao.py`.
+- **Status:** Adotada.
+

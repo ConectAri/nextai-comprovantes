@@ -1,4 +1,4 @@
-"""Leitura dos cadastros (centros de custo e fornecedores)."""
+"""Leitura dos cadastros (centros de custo, fornecedores e solicitantes)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,14 @@ from pathlib import Path
 import openpyxl
 
 ARQUIVO_DE_CADASTROS = "centros_de_custo.xlsx"
+
+
+@dataclass(frozen=True)
+class Solicitante:
+    nome: str
+    email: str  # em minúsculas
+    area: str
+    id_slack: str
 
 
 @dataclass(frozen=True)
@@ -33,3 +41,15 @@ def ler_cadastros(base: Path) -> Cadastros:
     }
     livro.close()
     return Cadastros(nomes, centros)
+
+
+def ler_solicitantes(base: Path) -> tuple[Solicitante, ...]:
+    livro = openpyxl.load_workbook(base / ARQUIVO_DE_CADASTROS, data_only=True)
+    linhas = livro["solicitantes"].iter_rows(min_row=2, values_only=True)
+    solicitantes = tuple(
+        Solicitante(nome.strip(), email.strip().lower(), area.strip(), id_slack.strip())
+        for nome, email, area, id_slack, *_ in linhas
+        if nome
+    )
+    livro.close()
+    return solicitantes
