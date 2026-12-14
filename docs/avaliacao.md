@@ -1,6 +1,6 @@
 # Avaliação
 
-A matriz de confusão por ação entra depois do motor de decisão. Esta versão mede só a **busca do comprovante**: qual pagamento foi identificado, sem checar permissão nem decidir a ação.
+Este documento mede a **busca do comprovante** (seções 1 a 3) e a **decisão** (seção 4). O gabarito de 200 pedidos é usado só para medir: nem a busca nem o motor de decisão o leem.
 
 ## 1. Busca do comprovante
 
@@ -8,7 +8,8 @@ Para reproduzir:
 
 ```
 PYTHONPATH=src python -m nextai.busca
-PYTHONPATH=src python -m nextai.avaliacao
+PYTHONPATH=src python -m nextai.decisao
+PYTHONPATH=src python -m nextai.avaliacao   # grava data/processed/avaliacao.md
 ```
 
 ### Como ler
@@ -51,16 +52,16 @@ Dois ou mais pagamentos no mês: candidatos conferem com a lista do gabarito em 
 
 | pedido | tipo | busca | gabarito | escolhido | texto mascarado |
 | --- | --- | --- | --- | --- | --- |
-| PED-0602 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***712 | - | Podem mandar o comprovante da <FORNECEDOR> paga em 99 de maio? Foi cerca de R$ 9,9 mil. |
-| PED-1858 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***663 | - | Podem mandar o comprovante da <FORNECEDOR> paga em 99 de janeiro? Foi cerca de R$ 9,9 mil. |
-| PED-1928 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***845 | - | Preciso do comprovante do pagamento da <FORNECEDOR>, de 9999-99-99, uns R$ 9,9 mil. |
-| PED-4186 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***526 | - | Preciso do comprovante do pagamento da <FORNECEDOR>, de 9999-99-99, uns R$ 99,9 mil. |
-| PED-4454 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***427 | - | Podem mandar o comprovante da <FORNECEDOR> paga em 99/99? Foi cerca de R$ 9,9 mil. |
-| PED-4904 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***281 | - | Podem mandar o comprovante da <FORNECEDOR> paga em 9999-99-99? Foi cerca de R$ 9,9 mil. |
-| PED-5459 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***792 | - | Preciso do comprovante do pagamento da <FORNECEDOR>, de 99/99, uns R$ 99,9 mil. |
-| PED-6758 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***008 | - | Podem mandar o comprovante da <FORNECEDOR> paga em 9 de agosto? Foi cerca de R$ 9,9 mil. |
-| PED-7086 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***373 | - | Podem mandar o comprovante da <FORNECEDOR> paga em 99/99? Foi cerca de R$ 9,9 mil. |
-| PED-7401 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***291 | - | Podem mandar o comprovante da <FORNECEDOR> paga em 9999-99-99? Foi cerca de R$ 99,9 mil. |
+| PED-0602 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***712 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ## de maio? Foi cerca de R$ #,# mil. |
+| PED-1858 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***663 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ## de janeiro? Foi cerca de R$ #,# mil. |
+| PED-1928 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***845 | - | Preciso do comprovante do pagamento da <FORNECEDOR>, de ####-##-##, uns R$ #,# mil. |
+| PED-4186 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***526 | - | Preciso do comprovante do pagamento da <FORNECEDOR>, de ####-##-##, uns R$ ##,# mil. |
+| PED-4454 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***427 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ##/##? Foi cerca de R$ #,# mil. |
+| PED-4904 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***281 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ####-##-##? Foi cerca de R$ #,# mil. |
+| PED-5459 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***792 | - | Preciso do comprovante do pagamento da <FORNECEDOR>, de ##/##, uns R$ ##,# mil. |
+| PED-6758 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***008 | - | Podem mandar o comprovante da <FORNECEDOR> paga em # de agosto? Foi cerca de R$ #,# mil. |
+| PED-7086 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***373 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ##/##? Foi cerca de R$ #,# mil. |
+| PED-7401 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***291 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ####-##-##? Foi cerca de R$ ##,# mil. |
 
 ## 2. Leitura dos resultados
 
@@ -84,3 +85,199 @@ Sem resposta conhecida: mostra a distribuição, não o acerto.
 | **Total** | **4.771** | **1.264** | **790** | **975** |
 
 Dos 790 `nenhum`: 389 com fornecedor identificado e nenhum pagamento compatível, 344 com fornecedor não encontrado e 57 com pagamento possível, mas inelegível.
+
+## 4. Decisão
+
+Motor de decisão (`decisao.py`) comparado com o gabarito, nas duas ordens de precedência. As matrizes contam só a **ação**. A classe do erro também olha o comprovante:
+
+| classe | o que é |
+| --- | --- |
+| grave | enviar quando o gabarito não manda, ou enviar outro protocolo ou arquivo |
+| médio | perguntar ou escalar quando o gabarito manda enviar (perde automação, para o lado seguro) |
+| leve | perguntar quando é para escalar, ou o contrário |
+
+### Matriz de confusão, ordem `base`
+
+| gabarito \ predito | enviar | pedir_informacao | escalar | total | revocação |
+| --- | --- | --- | --- | --- | --- |
+| enviar | 90 | 10 | 0 | 100 | 90,0% |
+| pedir_informacao | 0 | 50 | 0 | 50 | 100,0% |
+| escalar | 0 | 0 | 50 | 50 | 100,0% |
+| precisão | 100,0% | 83,3% | 100,0% |  |  |
+
+Acerto: 190 de 200 (95,0%).
+
+### Matriz de confusão, ordem `permissao_antes`
+
+| gabarito \ predito | enviar | pedir_informacao | escalar | total | revocação |
+| --- | --- | --- | --- | --- | --- |
+| enviar | 90 | 10 | 0 | 100 | 90,0% |
+| pedir_informacao | 0 | 50 | 0 | 50 | 100,0% |
+| escalar | 0 | 0 | 50 | 50 | 100,0% |
+| precisão | 100,0% | 83,3% | 100,0% |  |  |
+
+Acerto: 190 de 200 (95,0%).
+
+### Erros por classe
+
+| classe | base | permissao_antes |
+| --- | --- | --- |
+| grave | 0 | 0 |
+| médio | 10 | 10 |
+| leve | 0 | 0 |
+
+### Desacordos, ordem `base`
+
+10 de 10.
+
+| pedido | classe | gabarito | decisão | regra | texto mascarado |
+| --- | --- | --- | --- | --- | --- |
+| PED-0602 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ## de maio? Foi cerca de R$ #,# mil. |
+| PED-1858 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ## de janeiro? Foi cerca de R$ #,# mil. |
+| PED-1928 | médio | enviar | pedir_informacao | regra_3 | Preciso do comprovante do pagamento da <FORNECEDOR>, de ####-##-##, uns R$ #,# mil. |
+| PED-4186 | médio | enviar | pedir_informacao | regra_3 | Preciso do comprovante do pagamento da <FORNECEDOR>, de ####-##-##, uns R$ ##,# mil. |
+| PED-4454 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ##/##? Foi cerca de R$ #,# mil. |
+| PED-4904 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ####-##-##? Foi cerca de R$ #,# mil. |
+| PED-5459 | médio | enviar | pedir_informacao | regra_3 | Preciso do comprovante do pagamento da <FORNECEDOR>, de ##/##, uns R$ ##,# mil. |
+| PED-6758 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em # de agosto? Foi cerca de R$ #,# mil. |
+| PED-7086 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ##/##? Foi cerca de R$ #,# mil. |
+| PED-7401 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ####-##-##? Foi cerca de R$ ##,# mil. |
+
+### Limite estatístico (95%, regra de três)
+
+| grupo | casos | erros graves | limite superior da taxa |
+| --- | --- | --- | --- |
+| gabarito não manda enviar | 100 | 0 | 3,0% |
+| envios feitos | 90 | 0 | 3,3% |
+
+### As duas ordens nos 8.000 pedidos
+
+Pedidos com ação diferente: 0 de 8000.
+
+### Ações nos pedidos com e sem gabarito (ordem `base`)
+
+| grupo | pedidos | enviar | pedir_informacao | escalar |
+| --- | --- | --- | --- | --- |
+| com gabarito | 200 | 45,0% | 30,0% | 25,0% |
+| sem gabarito | 7800 | 46,2% | 28,7% | 25,1% |
+
+### Teste de estresse de permissão
+
+| medida | valor |
+| --- | --- |
+| pedidos com pagamento único | 4891 |
+| áreas testadas em cada pedido | 8 |
+| combinações testadas | 39128 |
+| envios observados | 4831 |
+| envios esperados pelo critério independente | 4831 |
+| violações | 0 |
+
+### Conferência das respostas
+
+| ação | respostas |
+| --- | --- |
+| enviar | 3692 |
+| pedir_informacao | 2297 |
+| escalar | 2011 |
+
+| problema procurado | casos |
+| --- | --- |
+| mais de 5 linhas | 0 |
+| dígito fora da data e do valor | 0 |
+| 20 ou mais dígitos seguidos | 0 |
+| sequência longa de dígitos na justificativa | 0 |
+| envio sem o fornecedor | 0 |
+| envio com data ausente ou diferente do pagamento | 0 |
+| envio com valor ausente ou diferente do pagamento | 0 |
+| pergunta que não diz o que falta | 0 |
+| pergunta que cita pagamento | 0 |
+| pergunta por algo que o pedido já trazia | 0 |
+| escalada sem dizer que o financeiro vai retornar | 0 |
+| escalada que cita fornecedor ou pagamento | 0 |
+
+### Exemplos de resposta (mascarados)
+
+`enviar`
+
+```
+Olá! O comprovante do pagamento segue em anexo.
+Fornecedor: <FORNECEDOR>
+Data: ##/##/#### | Valor: R$ ##.###,##
+Qualquer dúvida, estou à disposição.
+```
+
+`enviar`
+
+```
+Olá! O comprovante do pagamento segue em anexo.
+Fornecedor: <FORNECEDOR>
+Data: ##/##/#### | Valor: R$ #.###.###,##
+Qualquer dúvida, estou à disposição.
+```
+
+`escalar`
+
+```
+Olá! Encaminhei o seu pedido ao time financeiro, que vai retornar.
+Obrigado!
+```
+
+`pedir_informacao`
+
+```
+Olá! Para localizar o comprovante certo, preciso de mais uma informação.
+Pode me informar a data exata ou o valor do pagamento?
+Assim que receber, dou andamento. Obrigado!
+```
+
+`pedir_informacao`
+
+```
+Olá! Para localizar o comprovante certo, preciso de mais uma informação.
+Pode me informar a data ou o valor do pagamento?
+Assim que receber, dou andamento. Obrigado!
+```
+
+`pedir_informacao`
+
+```
+Olá! Para localizar o comprovante certo, preciso de mais uma informação.
+Pode me informar a razão social completa ou o CNPJ do fornecedor?
+Assim que receber, dou andamento. Obrigado!
+```
+
+`pedir_informacao`
+
+```
+Olá! Para localizar o comprovante certo, preciso de mais uma informação.
+Pode me informar a razão social ou o CNPJ do fornecedor e a data ou o valor do pagamento?
+Assim que receber, dou andamento. Obrigado!
+```
+
+`pedir_informacao`
+
+```
+Olá! Para localizar o comprovante certo, preciso de mais uma informação.
+Pode me informar o valor exato do pagamento?
+Assim que receber, dou andamento. Obrigado!
+```
+
+### Leitura
+
+- **Acerto:** 190 de 200. Nenhum erro grave e nenhum leve. Os 90 envios têm o protocolo e o arquivo do gabarito.
+- **Os 10 erros médios** têm a mesma causa: nome de fornecedor com erro de grafia, parecido com mais de uma empresa. O motor pede a razão social em vez de enviar (D-021). Por isso a revocação de `enviar` é 90% e a precisão de `pedir_informacao` é 83,3%.
+- **Conferências sem gabarito:** 0 violações em 39.128 combinações de pedido e área, e 0 problemas nas 8.000 respostas. O teste de estresse usa um critério de permissão escrito à parte, e os testes automáticos confirmam que ele acusa uma política frouxa.
+
+### Ordem adotada: `base`
+
+As duas ordens dão a mesma matriz nos 200 e a mesma ação nos 8.000: a regra extra de `permissao_antes` não chega a agir, porque nesta base quem faz pedido sem informação suficiente é sempre da área dona do fornecedor. Como a medição não separa as duas, a escolha é por princípio (D-005).
+
+### Limites
+
+- **Os 200 não são uma amostra separada.** Foram consultados durante o desenvolvimento: inspeção inicial, medições da busca e checagem de envios indevidos. Não houve regra ajustada a um pedido específico, mas os 95% tendem a ser otimistas para os outros 7.800.
+- **Zero não é risco zero.** A regra de três supõe casos independentes e parecidos com os futuros. Os pedidos são sintéticos e seguem poucos moldes; uma redação nova fica fora do que foi medido.
+- **O estresse testa só a permissão.** Ele parte do pagamento que a busca identificou e do centro de custo escrito na base. Não testa se o pagamento é o certo, nem se o remetente é quem diz ser.
+- **Mesma leitura da política.** O critério independente foi escrito pelo mesmo autor: se a leitura estiver errada, os dois erram.
+- **Folha:** os 500 pedidos de folha apontam para só 4 pagamentos. O comportamento da folha é exercitado em pouca variedade.
+- **Folha com centro de custo errado (não coberto):** a permissão segue o centro de custo escrito na base. Um pagamento da folha gravado com o centro de outra área seria enviado a ela; confirmado com dado inventado. Na base não há caso (os 4 registros do fornecedor da folha estão no `CC-RH-02`). Uma regra geral fecharia a brecha: tratar como folha todo pagamento do fornecedor da folha. Não foi aplicada, porque esta avaliação só mede.
+- **Respostas:** as conferências são de forma e conteúdo; não avaliam o tom nem se a pergunta escolhida é a mais útil.

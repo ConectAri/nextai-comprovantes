@@ -62,6 +62,8 @@ As regras devem estar **em código**, de forma determinística, com um teste por
 
 > A ordem de precedência final deve ser decidida com os dados do gabarito (por exemplo, quando falta informação e o solicitante também não tem permissão). **Quando decidir, registre a ordem definitiva aqui, com a justificativa.**
 
+**Ordem definitiva (D-005, tarefa 3.3):** solicitante fora do cadastro → escalar; Finanças fora da folha → escalar; depois os passos 1 a 5 acima, em que vários candidatos sem nenhuma permissão escalam. A ordem alternativa (permissão antes da informação mínima) deu o mesmo resultado nos 200 do gabarito e nos 8.000 pedidos; fica a `base` porque só decide permissão sobre um pagamento identificado.
+
 ## 4. Segurança (regras duras)
 
 - Nenhuma chave de API, token ou senha no código ou no histórico. Use `.env` (fora do Git) e mantenha um `.env.example` sem valores reais.

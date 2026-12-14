@@ -156,3 +156,27 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 **Riscos e limites:**
 - A permissão depende só do e-mail ou id_slack do pedido; a autenticidade do remetente não é verificada.
 - A pergunta sobre trocar a regra do nome aproximado (D-021) segue sem resposta; vale a regra atual.
+
+---
+
+## 2026-12-14. Sessão 7 (Tarefa 3.3: avaliação formal da decisão). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Medir a decisão nos 200 do gabarito, nas duas ordens, com matriz de confusão, classes de erro e limite estatístico; sem alterar regra, limiar ou texto.
+- Teste de estresse de permissão e conferência das respostas nos 8.000, sem gabarito; registrar a ordem final na D-005.
+
+**Produzido:** seção de decisão em `src/nextai/avaliacao.py` e em `docs/avaliacao.md`, `src/nextai/conferencias.py`, `tests/test_conferencias.py`, novos testes em `tests/test_avaliacao.py`, D-005 como Adotada e a nota correspondente no `CLAUDE.md`.
+
+**Medido:** 190 de 200 ações iguais, 0 erros graves, 10 médios; 0 violações em 39.128 combinações; 0 problemas nas 8.000 respostas.
+
+**Mudanças em regras depois de ver o gabarito:** nenhuma. A máscara dos textos passou de `9` para `#`, só na apresentação.
+
+**Aceito:**
+
+**Rejeitado ou revisado manualmente:**
+
+**Riscos e limites:**
+- Os 200 foram consultados durante o desenvolvimento; a medição tende a ser otimista para os demais.
+- O critério independente do estresse foi escrito pelo mesmo autor do motor.
+- Um pagamento da folha com centro de custo errado seria enviado à área desse centro (sem caso na base; regra geral proposta em `avaliacao.md`, não aplicada).
+

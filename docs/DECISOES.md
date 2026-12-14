@@ -42,12 +42,25 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 ## D-005. Ordem de precedência das regras
 
 - **Contexto:** o enunciado não diz o que vale quando duas regras conflitam (por exemplo, falta informação e o solicitante também não tem permissão).
-- **Ponto de partida:** informação mínima, depois busca (nenhum resultado escala; dois ou mais pergunta), depois permissão (sem permissão escala), depois enviar com dados bancários mascarados.
-- **Validação:** testar a ordem alternativa e escolher a que mais concorda com o gabarito, sempre com **zero envios indevidos**. Na dúvida entre perguntar e escalar, nunca enviar.
-- **Implementação (tarefa 3.2):** `ORDENS` em `src/nextai/decisao.py`. `base`: solicitante fora do cadastro, regra 6 (com a exceção da folha, abaixo), regra 5, regra 3, regras 1 e 2. `permissao_antes`: antes de perguntar, escala quem não tem permissão no centro de custo padrão do fornecedor identificado.
-- **Exceção da folha:** pedido de folha sem informação suficiente, feito por quem não é de RH nem Finanças, escala. Perguntar a data a quem não pode receber é inútil.
-- **Medido:** as duas ordens dão a **mesma ação nos 8.000 pedidos**. Nesta base, quem faz pedido sem informação suficiente é sempre da área dona do fornecedor. A medição não vai separar as duas; a escolha terá de ser por princípio.
-- **Status:** Hipótese, com `base` como padrão. A ordem final será registrada aqui após a avaliação (3.3).
+- **Ordem final (`base`):** a primeira regra que se aplica decide.
+  1. Solicitante fora do cadastro: escalar.
+  2. Área Finanças em pedido que não é de folha: escalar (D-025).
+  3. Informação mínima insuficiente: perguntar (regra 6). Pedido de folha de quem não é de RH nem Finanças: escalar.
+  4. Nenhum comprovante: escalar (regra 5).
+  5. Vários pagamentos possíveis: perguntar (regra 3); sem permissão para nenhum deles: escalar.
+  6. Um pagamento: sem permissão, escalar (regras 1 e 2); com permissão, enviar, sem dado bancário (regra 4).
+- **Alternativa medida (`permissao_antes`):** antes de perguntar, escalar quem não tem permissão no centro de custo padrão do fornecedor identificado.
+- **Medido (tarefa 3.3):**
+  - Nos 200 do gabarito, as duas ordens dão a mesma matriz: 190 acertos (95,0%), 0 erros graves, 10 médios, 0 leves.
+  - Com 0 erros graves, o limite superior de 95% da taxa é 3,0% nos 100 casos que não deviam enviar e 3,3% nos 90 envios.
+  - Nos 8.000, nenhuma ação difere entre as ordens. No teste de estresse de permissão (39.128 combinações de pedido e área), 0 violações.
+- **Justificativa:** os dados não separam as ordens, então a escolha é por princípio.
+  - `base` só decide permissão sobre um pagamento identificado. A alternativa usa o centro padrão do fornecedor como substituto de um pagamento que ainda não se conhece.
+  - A pergunta não lista pagamentos: perguntar antes de checar a permissão não revela nada.
+  - É a ordem de partida do projeto, com uma regra a menos no caminho.
+- **Custo:** `base` pode fazer uma pergunta a quem depois não poderá receber, o que dá uma rodada a mais. Nesta base isso não ocorre.
+- **Como reverter:** `--ordem permissao_antes`, ou trocar o padrão em `src/nextai/decisao.py`.
+- **Status:** Adotada.
 
 ## D-006. Tratamento da base como sensível
 
