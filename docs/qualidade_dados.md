@@ -184,7 +184,7 @@ Arquivo com layout, coluna ou trecho não reconhecido interrompe a execução co
 | Centro de custo inexistente | 1.494 | D-011: padrão do fornecedor só com CNPJ exato |
 | Fornecedor fora do cadastro e sem centro de custo | 16 | D-012: escalar |
 | Valor negativo ou zero | 777 | D-013: inválido |
-| Elegível sem data ou sem valor | 1.752 e 1.138 | D-014: escalar o pagamento sem data ou sem valor em todas as cópias (hipótese, ainda não implementada) |
+| Elegível sem data ou sem valor | 1.752 e 1.138 | D-014: escalar o pagamento sem data ou sem valor em todas as cópias (hipótese; implementada na busca) |
 
 ## 8. Limites desta versão
 

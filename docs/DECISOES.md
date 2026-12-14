@@ -44,7 +44,10 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Contexto:** o enunciado não diz o que vale quando duas regras conflitam (por exemplo, falta informação e o solicitante também não tem permissão).
 - **Ponto de partida:** informação mínima, depois busca (nenhum resultado escala; dois ou mais pergunta), depois permissão (sem permissão escala), depois enviar com dados bancários mascarados.
 - **Validação:** testar a ordem alternativa e escolher a que mais concorda com o gabarito, sempre com **zero envios indevidos**. Na dúvida entre perguntar e escalar, nunca enviar.
-- **Status:** Hipótese. A ordem final será registrada aqui após a avaliação.
+- **Implementação (tarefa 3.2):** `ORDENS` em `src/nextai/decisao.py`. `base`: solicitante fora do cadastro, regra 6 (com a exceção da folha, abaixo), regra 5, regra 3, regras 1 e 2. `permissao_antes`: antes de perguntar, escala quem não tem permissão no centro de custo padrão do fornecedor identificado.
+- **Exceção da folha:** pedido de folha sem informação suficiente, feito por quem não é de RH nem Finanças, escala. Perguntar a data a quem não pode receber é inútil.
+- **Medido:** as duas ordens dão a **mesma ação nos 8.000 pedidos**. Nesta base, quem faz pedido sem informação suficiente é sempre da área dona do fornecedor. A medição não vai separar as duas; a escolha terá de ser por princípio.
+- **Status:** Hipótese, com `base` como padrão. A ordem final será registrada aqui após a avaliação (3.3).
 
 ## D-006. Tratamento da base como sensível
 
@@ -88,7 +91,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Escolha:** (c). O código é tratado como ausente e vale o centro padrão do fornecedor **somente se o fornecedor for identificado por CNPJ exato**; senão, `escalar`.
 - **Justificativa:** o centro de custo define quem pode receber o comprovante. Identificar o fornecedor por nome abriria caminho para envio indevido.
 - **Alcance:** em 1.437 o CNPJ está escrito corretamente e é do cadastro; em 10, só depois de corrigir espaço ou letra O; 32 não têm CNPJ utilizável; 15 são de fornecedor fora do cadastro.
-- **A definir na tarefa da política:** se o CNPJ corrigido (10 casos) conta como "exato". Até lá, não contar.
+- **CNPJ corrigido (definido na 3.2):** por enquanto **não** conta como exato (espaço, letra O, incompleto ou formato diferente). Nos 8.000 pedidos, nenhuma escalada se deve a centro em dúvida, então a escolha não muda o resultado hoje.
 - **Como reverter:** trocar o tratamento na regra 2 para `escalar` sempre.
 - **Status:** Hipótese.
 
@@ -221,3 +224,63 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Limite:** as 151 datas de 2016 também parecem erro de digitação, mas são datas possíveis e ficam como estão.
 - **Como reverter:** retirar `_sem_data_impossivel`, em `src/nextai/busca.py`.
 - **Status:** Adotada.
+
+## D-024. O que significa `restrito` no centro de custo
+
+- **Contexto:** a aba `centros_de_custo` tem a coluna `restrito`. A política e o dicionário de layouts não a explicam. Dos 54 centros, 53 têm "não" e só o `CC-RH-02` (folha) tem "sim (RH e Finanças)".
+- **Opções:** (a) ignorar a coluna e usar a regra 1 fixa no código; (b) ler a coluna como a lista de áreas autorizadas.
+- **Escolha:** (b), sempre no sentido de restringir. Na folha, vale a regra 1 (RH e Finanças) cruzada com a lista do cadastro. Em outro centro restrito, só a área dona que também esteja na lista. "sim" sem lista, ou texto não reconhecido: ninguém recebe.
+- **Justificativa:** para os dados atuais o efeito é o mesmo da regra 1; se o cadastro ganhar outro centro restrito, o erro possível é escalar demais, não enviar demais.
+- **Como reverter:** `areas_permitidas`, em `src/nextai/politica.py`.
+- **Status:** Adotada.
+
+## D-025. Quando há dúvida sobre a permissão, escalar
+
+- **Contexto:** a tarefa manda escalar em qualquer dúvida; faltava dizer quais são.
+- **Escolha:** escala quando:
+  - o solicitante não está no cadastro (em qualquer status, mesmo os que perguntariam);
+  - o centro de custo não é conhecido (D-011, D-012);
+  - outra cópia do mesmo pagamento informa um centro diferente;
+  - o registro escolhido pela busca não está mais na tabela, ou falta data, valor ou razão social.
+- **Área:** identificada de novo a partir do cadastro (D-015); a área escrita no pedido nem é lida.
+- **Finanças:** a política diz: "O time financeiro não é solicitante neste exercício, exceto no caso da folha (regra 1)". Leitura **literal**: pedido da área Finanças que não seja de folha escala, em qualquer status de busca e nas duas ordens.
+  - É de folha o pedido que fala em folha ou cujo pagamento (todos os candidatos) é do `CC-RH-02`.
+  - A regra (`financas_so_na_folha`) vem logo depois de "solicitante fora do cadastro", antes de qualquer pergunta.
+  - A leitura anterior (o "time financeiro" seria só quem recebe as escaladas, e a área Finanças seguiria a regra 2) foi descartada: a literal é a que envia menos.
+  - **Consequência:** comprovantes dos centros de custo de Finanças não são enviados a ninguém pelo agente; vão sempre para o financeiro.
+  - **Medido:** 0 ações mudam nos 8.000. Os 25 pedidos de Finanças fora da folha já escalavam por não terem comprovante; só a justificativa deles muda.
+- **Como reverter:** retirar `financas_so_na_folha` de `BARRADOS`, em `src/nextai/decisao.py`. As demais dúvidas ficam em `centro_do_pagamento` e nas regras de `src/nextai/politica.py`.
+- **Status:** Adotada.
+
+## D-026. Vários pagamentos possíveis: perguntar ou escalar
+
+- **Escolha:**
+  - Sem permissão para **nenhum** candidato: escalar. Com permissão para algum: perguntar.
+  - Perguntar só o que o pedido não disse: a data, o valor exato, ou um dos dois.
+  - Nome de fornecedor ambíguo: pedir a razão social completa ou o CNPJ, não a data.
+  - Pedido que já traz data e valor exatos, ou candidatos todos sem protocolo: escalar, porque não há o que perguntar.
+- **Justificativa:** a pergunta não lista pagamentos, então não revela nada a quem depois não puder receber.
+- **Medido:** dos 1.299 pedidos com vários candidatos, 1.297 perguntam e 2 escalam.
+- **Como reverter:** `regra_3_mais_de_um_pagamento` e `falta_no_pedido`, em `src/nextai/politica.py`.
+- **Status:** Adotada.
+
+## D-027. Texto das respostas e guarda de segurança
+
+- **Escolha:**
+  - Três modelos fixos, sem LLM. A escalada tem sempre o mesmo texto, sem fornecedor, valor nem motivo.
+  - O envio cita a razão social do cadastro, a data e o valor; nenhuma coluna bancária é lida.
+  - Guarda final: mais de 5 linhas, ou mais de 4 dígitos seguidos (tirando datas e valores em reais), troca a resposta pela escalada padrão.
+- **Justificativa:** o texto fixo não vaza o que o modelo não recebe; a guarda cobre um dado inesperado, por exemplo uma conta escrita no nome do fornecedor.
+- **Limite:** a guarda reconhece números. Não reconhece dado sensível escrito de outra forma.
+- **Como reverter:** `src/nextai/mascaramento.py`.
+- **Status:** Adotada.
+
+## D-028. `protocolo` e `arquivo` só quando a ação é enviar
+
+- **Contexto:** no treino, o gabarito também preenche esses campos em escaladas por permissão e, em perguntas, lista protocolos separados por `|`.
+- **Opções:** (a) preencher só em `enviar`; (b) imitar o gabarito.
+- **Escolha:** (a) no `decisoes.parquet`. O que a busca identificou fica em colunas internas (`protocolo_identificado`, `arquivo_identificado`, `protocolos_candidatos`).
+- **Justificativa:** um protocolo preenchido fora de `enviar` pode ser lido como comprovante a mandar. Como nada se perde, o formato do `predicoes.csv` pode ser decidido depois.
+- **A definir na 3.4:** se o `predicoes.csv` segue o padrão do gabarito.
+- **Status:** Hipótese.
+

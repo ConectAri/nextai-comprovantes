@@ -126,10 +126,33 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 
 **Método:** a margem de similaridade e o teste de risco das alternativas usaram só os pedidos sem gabarito e o cadastro.
 
-**Aceito:** (a preencher após a revisão)
+**Aceito:** busca por fornecedor (exato, ou aproximado só com as três condições), data e valor; agrupamento por protocolo com a 2ª via vencendo; decisões D-021 a D-023; medição nos 200 do gabarito.
 
-**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+**Rejeitado ou revisado manualmente:** não adotei as alternativas A e B da D-021 (afrouxar o nome aproximado para recuperar 10 envios); revisei código e documentos no chat, com checagem de dados pessoais e de arquivos ignorados; rodei pytest e ruff.
 
 **Riscos e limites:**
 - 120 escolhas certas em 120 no gabarito não garantem erro zero.
 - A regra atual do nome aproximado deixa de enviar em casos de grafia errada (D-021, aguarda decisão).
+
+---
+
+## 2026-12-14. Sessão 6 (Tarefa 3.2: motor de decisão e respostas). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Carregar área dona e `restrito` dos centros de custo; criar `politica.py`, `decisao.py` e `mascaramento.py`; gravar `decisoes.parquet`, sem gerar `predicoes.csv` nem fazer a avaliação completa.
+- Precedência configurável (base e permissão antes da informação mínima), respostas curtas e guarda de segurança; escalar em qualquer dúvida.
+
+**Produzido:** os três módulos, `area_dona` e `restrito` em `cadastros.py`, `tests/test_politica.py`, `tests/test_decisao.py`, `tests/test_mascaramento.py`, decisões D-024 a D-028 e atualização de D-005 e D-011.
+
+**Erros achados e corrigidos pela própria IA durante a sessão:**
+- **Centro desconhecido na justificativa:** a regra pura quebrava com erro; o teste que percorre todas as combinações pegou. No fluxo real não acontecia.
+
+**Medido:** zero envio indevido nos 200 do gabarito (única consulta ao gabarito nesta sessão); as duas ordens de precedência dão a mesma ação nos 8.000 pedidos.
+
+**Aceito:** motor de decisão com regras puras e ordem configurável; respostas de modelo fixo com guarda (regra 4); decisões D-024 a D-028; ordem base como padrão.
+
+**Rejeitado ou revisado manualmente:** pedi a leitura literal da política sobre o time financeiro (D-025); conferi no chat, de forma independente, a matriz nos 200 do gabarito (0 envios indevidos, 190 de 200 ações iguais, os 10 restantes são envios que viraram pergunta) e as regras de segurança nas 8.000 saídas; rodei pytest e ruff.
+
+**Riscos e limites:**
+- A permissão depende só do e-mail ou id_slack do pedido; a autenticidade do remetente não é verificada.
+- A pergunta sobre trocar a regra do nome aproximado (D-021) segue sem resposta; vale a regra atual.
