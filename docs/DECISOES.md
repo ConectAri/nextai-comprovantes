@@ -297,3 +297,18 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **A definir na 3.4:** se o `predicoes.csv` segue o padrão do gabarito.
 - **Status:** Hipótese.
 
+## D-029. Centro de custo escrito diferente do padrão do fornecedor
+
+- **Contexto:** a permissão seguia o centro escrito no pagamento. Um centro errado mandaria o comprovante, inclusive de folha, para outra área. A avaliação (3.3) confirmou o caso com dado inventado.
+- **Opções:** (a) só registrar como limite; (b) tratar como folha todo pagamento do fornecedor da folha; (c) escalar qualquer divergência entre o centro escrito e o padrão, e também (b).
+- **Escolha:** (c), nas duas ordens.
+  - No pagamento único, centro escrito diferente do padrão do fornecedor identificado: `escalar`, regra 2. Fornecedor sem padrão no cadastro também escala.
+  - Todo pagamento do fornecedor cujo padrão é `CC-RH-02` conta como folha, inclusive nos candidatos de `multiplos`.
+  - Centro ausente ou inexistente não é divergência: continua valendo a D-011.
+- **Justificativa:** na dúvida, não enviar. A regra é geral e só restringe.
+- **Medido:** 0 ações mudam nos 8.000 e 0 erros graves no gabarito. Na base, os 4.891 pagamentos escolhidos trazem o centro padrão, e os 1.805 fornecedores têm padrão.
+- **Custo:** em uma base com rateio, um pagamento legítimo de outro centro passaria a ir para o financeiro.
+- **Limite:** não percebe erro no cadastro, nem pagamento da folha gravado com o CNPJ de outra empresa.
+- **Onde entra:** no passo 6 da ordem da D-005. Complementa a D-025.
+- **Como reverter:** retirar `centro_difere_do_padrao` de `POR_STATUS`, em `src/nextai/decisao.py`, e o trecho da folha em `centro_do_pagamento`.
+- **Status:** Adotada.

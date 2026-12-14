@@ -272,6 +272,14 @@ Assim que receber, dou andamento. Obrigado!
 
 As duas ordens dão a mesma matriz nos 200 e a mesma ação nos 8.000: a regra extra de `permissao_antes` não chega a agir, porque nesta base quem faz pedido sem informação suficiente é sempre da área dona do fornecedor. Como a medição não separa as duas, a escolha é por princípio (D-005).
 
+### Brecha fechada: folha com centro de custo errado (D-029)
+
+A permissão seguia o centro de custo escrito na base: um pagamento da folha gravado com o centro de outra área seria enviado a ela. Agora, no pagamento único, centro escrito diferente do padrão do fornecedor escala, e todo pagamento do fornecedor da folha conta como folha.
+
+- **Efeito medido:** 0 pedidos mudam de ação nos 8.000, porque na base o centro escrito nos pagamentos escolhidos é sempre o padrão. As medições acima não mudam.
+- **Como é coberta:** por testes com dado inventado, que falham sem a regra. O teste de estresse não foi alterado e continua julgando pelo centro escrito.
+- **O que continua fora:** um erro no cadastro de fornecedores, ou um pagamento da folha gravado com o CNPJ de outra empresa, a regra não percebe.
+
 ### Limites
 
 - **Os 200 não são uma amostra separada.** Foram consultados durante o desenvolvimento: inspeção inicial, medições da busca e checagem de envios indevidos. Não houve regra ajustada a um pedido específico, mas os 95% tendem a ser otimistas para os outros 7.800.
@@ -279,5 +287,4 @@ As duas ordens dão a mesma matriz nos 200 e a mesma ação nos 8.000: a regra e
 - **O estresse testa só a permissão.** Ele parte do pagamento que a busca identificou e do centro de custo escrito na base. Não testa se o pagamento é o certo, nem se o remetente é quem diz ser.
 - **Mesma leitura da política.** O critério independente foi escrito pelo mesmo autor: se a leitura estiver errada, os dois erram.
 - **Folha:** os 500 pedidos de folha apontam para só 4 pagamentos. O comportamento da folha é exercitado em pouca variedade.
-- **Folha com centro de custo errado (não coberto):** a permissão segue o centro de custo escrito na base. Um pagamento da folha gravado com o centro de outra área seria enviado a ela; confirmado com dado inventado. Na base não há caso (os 4 registros do fornecedor da folha estão no `CC-RH-02`). Uma regra geral fecharia a brecha: tratar como folha todo pagamento do fornecedor da folha. Não foi aplicada, porque esta avaliação só mede.
 - **Respostas:** as conferências são de forma e conteúdo; não avaliam o tom nem se a pergunta escolhida é a mais útil.

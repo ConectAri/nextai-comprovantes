@@ -171,9 +171,9 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 
 **Mudanças em regras depois de ver o gabarito:** nenhuma. A máscara dos textos passou de `9` para `#`, só na apresentação.
 
-**Aceito:**
+**Aceito:** matriz de confusão e classes de erro nas duas ordens; limite de 95% pela regra de três; teste de estresse de permissão; conferência das respostas; D-005 como Adotada com a ordem base.
 
-**Rejeitado ou revisado manualmente:**
+**Rejeitado ou revisado manualmente:** pedi que o critério do estresse fosse escrito à parte do motor; li os números no chat; decidi fechar a brecha da folha com uma regra geral em vez de só registrar o limite; rodei pytest e ruff.
 
 **Riscos e limites:**
 - Os 200 foram consultados durante o desenvolvimento; a medição tende a ser otimista para os demais.

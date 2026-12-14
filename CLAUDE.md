@@ -50,6 +50,8 @@ Regras de uso:
 
 **Formato da resposta ao solicitante:** até 5 linhas, em português, cordial e objetivo. Se enviar, citar fornecedor, data e valor. Se perguntar, dizer exatamente o que falta. Se escalar, avisar que o financeiro vai retornar.
 
+**Segurança adicional (D-029):** no pagamento único, se o centro de custo escrito for diferente do centro padrão do fornecedor → `escalar` (regra 2). Todo pagamento do fornecedor cujo padrão é `CC-RH-02` conta como folha.
+
 As regras devem estar **em código**, de forma determinística, com um teste por regra.
 
 ### Ordem de decisão (ponto de partida; validar no gabarito)
