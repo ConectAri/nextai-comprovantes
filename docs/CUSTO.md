@@ -9,7 +9,7 @@ Quanto custou fazer este exercício e o que custaria operar o agente em produç�
 | Item | Custo | Origem |
 |---|---|---|
 | APIs de LLM | **R$ 0,00** | O pipeline não usa API (seção 1.1). |
-| Claude Pro (chat/Projeto e Claude Code) | **R$ 110,00** | Assinatura mensal contratada em 14/12/2026; valor informado pelo autor (não consultado em tabela de preços). |
+| Claude Pro (chat/Projeto e Claude Code) | **R$ 110,00** | Assinatura mensal contratada em 14/12/2026; valor informado pelo autor, sem impostos (não consultado em tabela de preços). |
 | GitHub (repositório público) | R$ 0,00 | Informado pelo autor. |
 | Python e bibliotecas (pandas, pyarrow, lxml, openpyxl, rapidfuzz, pytest, ruff) | R$ 0,00 | Pacotes livres, listados em `requirements.txt`. |
 | Tempo de máquina | cerca de 2 minutos por execução completa, com a instalação das dependências | Medido em duas execuções numa cópia limpa, na máquina do autor ([README](../README.md#4-rodar-o-pipeline)). |
