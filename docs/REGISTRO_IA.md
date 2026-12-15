@@ -196,9 +196,9 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 
 **Erro encontrado e corrigido:** a validação reaproveitava a chave de nome da busca, que apaga pontos, e deixava passar `nome.sobrenome`. Um teste sintético acusou.
 
-**Aceito:**
+**Aceito:** geração do `predicoes.csv` com 7.800 linhas na ordem `base`; formato de `protocolo` e `arquivo` seguindo o treino (D-028); validação que falha antes de substituir o arquivo; resultado reproduzível, com o mesmo SHA-256.
 
-**Rejeitado ou revisado manualmente:**
+**Rejeitado ou revisado manualmente:** conferi no chat, de forma independente, o arquivo final (7.800 linhas, ids únicos, nenhum id do gabarito, sem e-mail, CNPJ, nome de solicitante nem sequência longa de dígitos, todo `enviar` com protocolo e arquivo); mantive o fim de linha LF mesmo com o treino em CRLF (D-001); rodei pytest e ruff.
 
 **Riscos e limites:**
 - O CSV é público e traz razão social, data e valor dos pagamentos enviados, além de protocolos e nomes de arquivo.
