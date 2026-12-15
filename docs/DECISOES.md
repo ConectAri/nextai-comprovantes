@@ -35,10 +35,11 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Contexto:** a regra 5 diz para não aproximar nem inventar um registro, mas o gabarito de treino manda enviar quando há "erro de grafia ou valor aproximado" e o pagamento ainda é identificável.
 - **Hipótese:** tolerar variações de grafia e de valor **somente quando resultam em um único candidato plausível**. Dois ou mais candidatos: perguntar (regras 3 e 6). Nenhum candidato plausível: escalar (regra 5). A permissão (regras 1 e 2) é sempre verificada **antes** de enviar.
 - **Erro de grafia no fornecedor (atualizado em 14/12/2026):** só envia se as três condições valerem juntas: (1) um único candidato; (2) margem clara de similaridade sobre o segundo melhor; (3) confirmação por data ou valor. Nome parecido, sozinho, nunca basta.
+- **Segundo caminho (15/12/2026):** a regra acima segue como o **primeiro caminho**, sem mudança. Só quando ela deixa o nome ambíguo (mais de um nome parecido), a D-021 acrescenta a alternativa A como segundo caminho: exige data **e** valor e um único fornecedor do cadastro com um único pagamento assim.
 - **Por que as três:** o perfilamento achou fornecedores diferentes (CNPJ diferente) com nomes de até 93 de similaridade (ver `qualidade_dados.md`, seção 5). Um limiar de similaridade sozinho não separa erro de grafia de outra empresa.
 - **Validação:** medir nos 200 do gabarito; o limiar e a margem serão justificados pelos dados, sem ajustar caso a caso.
 - **Como reverter:** as três condições ficam na busca do comprovante; retirar uma é uma mudança localizada, mas aumenta o risco de envio indevido.
-- **Status:** Adotada. As três condições estão em vigor em `src/nextai/busca.py` e foram medidas no gabarito (0 erros graves); limiar, margem, resultado e a escolha pendente em D-021.
+- **Status:** Adotada. As três condições estão em vigor em `src/nextai/busca.py`, como primeiro caminho, e foram medidas no gabarito (0 erros graves). Limiar, margem, resultado e o segundo caminho (a alternativa A) estão na D-021.
 
 ## D-005. Ordem de precedência das regras
 
@@ -51,10 +52,11 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
   5. Vários pagamentos possíveis: perguntar (regra 3); sem permissão para nenhum deles: escalar.
   6. Um pagamento: sem permissão, escalar (regras 1 e 2); com permissão, enviar, sem dado bancário (regra 4).
 - **Alternativa medida (`permissao_antes`):** antes de perguntar, escalar quem não tem permissão no centro de custo padrão do fornecedor identificado.
-- **Medido (tarefa 3.3):**
-  - Nos 200 do gabarito, as duas ordens dão a mesma matriz: 190 acertos (95,0%), 0 erros graves, 10 médios, 0 leves.
-  - Com 0 erros graves, o limite superior de 95% da taxa é 3,0% nos 100 casos que não deviam enviar e 3,3% nos 90 envios.
-  - Nos 8.000, nenhuma ação difere entre as ordens. No teste de estresse de permissão (39.128 combinações de pedido e área), 0 violações.
+- **Medido (tarefa 3.3, antes da alternativa A da D-021):**
+  - Nos 200 do gabarito, as duas ordens davam a mesma matriz: 190 acertos (95,0%), 0 erros graves, 10 médios, 0 leves.
+  - Com 0 erros graves, o limite superior de 95% da taxa era 3,0% nos 100 casos que não deviam enviar e 3,3% nos 90 envios.
+  - Nos 8.000, nenhuma ação diferia entre as ordens. No teste de estresse de permissão (39.128 combinações de pedido e área), 0 violações.
+- **Medido de novo, com a alternativa A (D-021):** as duas ordens continuam iguais nos 200 (200 de 200, 0 erros graves, 0 médios, 0 leves) e nos 8.000 (0 ações diferentes). O limite superior de 95% é 3,0% nos 100 casos que não deviam enviar e nos 100 envios. No teste de estresse (5.179 pedidos × 8 áreas = 41.432 combinações), 0 violações. Os 200 foram consultados e os 10 erros que sobravam motivaram a D-021: isso não estima o acerto nos 7.800. A conclusão não muda: os dados não separam as duas ordens.
 - **Justificativa:** os dados não separam as ordens, então a escolha é por princípio.
   - `base` só decide permissão sobre um pagamento identificado. A alternativa usa o centro padrão do fornecedor como substituto de um pagamento que ainda não se conhece.
   - A pergunta não lista pagamentos: perguntar antes de checar a permissão não revela nada.
@@ -197,24 +199,35 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Como reverter:** `RE_FORNECEDOR` em `extracao.py`.
 - **Status:** Adotada.
 
-## D-021. Nome aproximado: limiar, margem e o que é "ambíguo"
+## D-021. Nome aproximado: limiar, margem, nome ambíguo e a alternativa A
 
-- **Contexto:** a tarefa da busca pede candidato único com similaridade 85 ou mais, margem clara sobre o segundo e confirmação por data ou valor (D-004). Faltava definir a margem e o que fazer com o nome ambíguo.
-- **Escolha:**
+- **Contexto:** a tarefa da busca pede candidato único com similaridade 85 ou mais, margem clara sobre o segundo e confirmação por data ou valor (D-004). Faltava definir a margem e o que fazer com o nome ambíguo. Depois de medir o custo da regra e duas alternativas, a autora adotou a alternativa A como segundo caminho (abaixo).
+- **Primeiro caminho (a regra de antes, sem mudança):**
   - Margem de **10 pontos** (rapidfuzz `ratio`), que em nomes de 20 letras equivale a umas duas letras trocadas.
   - Concorrem os nomes do cadastro e os nomes pagos fora dele. Um nome de fora nunca é aceito como aproximado.
   - Nome ambíguo com algum pagamento compatível: `multiplos`, mesmo com um só candidato, com a flag `fornecedor_ambiguo`. Sem nenhum: `nenhum`. A resposta deve pedir a razão social completa ou o CNPJ, não a data.
   - Folha: o fornecedor é o do cadastro com centro de custo padrão `CC-RH-02`. Folha junto com o nome de outro fornecedor é ambíguo.
+- **Segundo caminho: alternativa A (adotada em 15/12/2026):**
+  - Só entra quando o primeiro caminho deixa o nome `ambiguo` e o pedido não é de folha. Quem já era exato, aceito, não achado ou sem nome nunca muda de resolução.
+  - Entre os nomes do universo com similaridade de 85 ou mais, aceita-se se exatamente um deles tem pagamento com data **e** valor compatíveis, se esse fornecedor está no cadastro e se tem um único pagamento assim. Um nome pago fora do cadastro conta como concorrente quando tem um pagamento assim, mas nunca é aceito. `LIMIAR_NOME` e `MARGEM_NOME` não mudaram.
+  - A resolução vira `aproximado`, com a flag `fornecedor_aproximado_por_data_e_valor`. A justificativa recebe ao fim "Nome do fornecedor aproximado e confirmado por data e valor." e mantém o prefixo "Regra N:".
+  - A permissão (regras 1 e 2, D-025, D-029) é checada depois, sobre o pagamento achado. A resposta cita o fornecedor do cadastro, nunca o nome escrito no pedido.
 - **Medido (pedidos sem gabarito e cadastro):** 1.299 das 1.805 empresas têm outra diferente com similaridade 85 ou mais (515 com 90 ou mais; máximo 95,8). Das menções não exatas com um único nome acima de 85 (147), só 2 têm margem menor que 10: quem filtra é a exigência de nome único, e a margem é uma segunda trava.
-- **Custo da regra:** 289 pedidos sem gabarito ficam `ambiguo` (271 deles com um único pagamento compatível). Nos 200 com gabarito, são os 10 envios que a busca não acha.
-- **Alternativas medidas, não adotadas:**
-  - (A) entre os nomes com 85 ou mais, aceitar quando só um tem pagamento com **data e valor** compatíveis: resolveria 284 pedidos;
-  - (B) exigir data e valor e manter a margem de 10, permitindo outros nomes acima de 85: resolveria 110.
-  - Teste de risco: em 2.073 pedidos sem gabarito com nome exato, data, valor e pagamento único, retirei o fornecedor certo. Em 1.563 há vizinho com 85 ou mais, e A e B não escolheriam nenhum pagamento errado (0 casos). É uma estimativa: usa o nome certo, não um nome com erro, e 0 em 1.563 não prova risco zero.
-- **Por que não adotei:** elas afrouxam uma condição de segurança definida na D-004; a troca precisa ser decidida, não presumida.
-- **Limite:** o nome que só bate exatamente com um fornecedor fora do cadastro não é "exato", porque a regra fala em razão social do cadastro. Nenhum dos 8.000 pedidos cai nesse caso.
-- **Como reverter:** `LIMIAR_NOME`, `MARGEM_NOME` e `resolver_fornecedor`, em `src/nextai/busca.py`.
-- **Status:** Hipótese (aguarda a escolha entre a regra atual, A e B).
+- **Custo da regra de antes:** 289 pedidos sem gabarito ficavam `ambiguo` (271 deles com um único pagamento compatível). Nos 200 com gabarito, eram os 10 envios que a busca não achava.
+- **Alternativas medidas** (reproduzíveis pelo comando C13, `scripts/medir_nome_ambiguo.py`, descrito no relatório técnico):
+  - (A) entre os nomes com 85 ou mais, aceitar quando só um tem pagamento com **data e valor** compatíveis: resolve 284 pedidos sem gabarito. **Adotada.**
+  - (B) exigir data e valor e manter a margem de 10, permitindo outros nomes acima de 85: resolveria 110. **Não adotada.**
+  - A regra de antes, sozinha, sem segundo caminho: deixava os 289 e os 10 do gabarito como pergunta. **Não ficou como única.**
+  - Teste de risco: em 2.073 pedidos sem gabarito com nome exato, data, valor e um único pagamento com os dois, retirei o fornecedor certo. Em 1.563 há vizinho com 85 ou mais, e nenhum pagamento errado foi escolhido (0 casos), nem pela busca real, com a A, nem pela A e pela B reimplementadas no script. Numa leitura anterior do teste, mais próxima da redação (pagamento único pelo status da busca, dia exato): 2.071 pedidos, 1.561 com vizinho e também 0. É uma estimativa: usa o nome certo, não um nome com erro, e 0 em 1.563 não prova risco zero.
+- **Travas da adoção (todas passaram):** gabarito com 0 erros graves; estresse de permissão com 0 violações; teste de risco com 0 pagamentos errados pela busca real nas duas leituras; só mudaram pedidos entre os ambíguos de antes (nenhuma coluna da busca mudou nos outros 7.701 pedidos, e nenhuma ação mudou fora deles); 12 verificações de resposta com 0 problemas; ordens de precedência iguais nos 8.000; `predicoes.csv` validado; `pytest` e `ruff` limpos.
+- **Efeito medido:** dos 284 pedidos sem gabarito que a A resolveu, 278 passaram de `pedir_informacao` para `enviar` (regra 2), 6 continuam `pedir_informacao` (regra 3, por haver outro pagamento possível) e **0 viraram `escalar`**. O `predicoes.csv` foi de 3.602 / 2.237 / 1.961 para 3.880 / 1.959 / 1.961 (`enviar` / `pedir_informacao` / `escalar`). Continuam ambíguos 5 pedidos sem gabarito (3 perguntas e 2 escaladas). No gabarito, os 10 envios que faltavam passaram a ser enviados (de 190 para 200 de 200). **Ressalva:** os 200 foram consultados durante o desenvolvimento e os 10 erros motivaram esta decisão; isso não estima o acerto nos 7.800.
+- **Riscos e limites:**
+  - A confirmação usa data e valor extraídos do texto livre; uma extração errada de um dos dois pode confirmar o fornecedor errado.
+  - A envia 278 comprovantes que antes eram perguntas. Os 284 pedidos têm a nota na justificativa, para conferência prioritária do financeiro (a revisão do financeiro não está implementada: D-031).
+  - Um concorrente pago fora do cadastro só impede a A se tem um pagamento com data e valor iguais.
+  - O nome que só bate exatamente com um fornecedor fora do cadastro não é "exato", porque a regra fala em razão social do cadastro. Nenhum dos 8.000 pedidos cai nesse caso.
+- **Como reverter:** `alternativa_a=False` em `resolver_fornecedor` (`src/nextai/busca.py`) devolve a regra de antes; depois, regerar o pipeline e o `predicoes.csv`. A tag `regra-conservadora` (commit `80bdcfc`) guarda o código e o `predicoes.csv` anteriores, cujo SHA-256 é `94fdb195e59d4ee8f1ff6124bf80e06645e8ba4f78d09052b95f1f93de5470e1`. Limiar e margem: `LIMIAR_NOME` e `MARGEM_NOME`.
+- **Status:** Adotada (hipótese a validar: que data e valor extraídos do texto confirmem o fornecedor certo também nos pedidos reais; a medida de risco usa o nome certo).
 
 ## D-022. O que é um pagamento compatível com o pedido
 
@@ -274,7 +287,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
   - Nome de fornecedor ambíguo: pedir a razão social completa ou o CNPJ, não a data.
   - Pedido que já traz data e valor exatos, ou candidatos todos sem protocolo: escalar, porque não há o que perguntar.
 - **Justificativa:** a pergunta não lista pagamentos, então não revela nada a quem depois não puder receber.
-- **Medido:** dos 1.299 pedidos com vários candidatos, 1.297 perguntam e 2 escalam.
+- **Medido:** dos 1.011 pedidos com vários candidatos, 1.009 perguntam e 2 escalam (antes da alternativa A da D-021: 1.299, 1.297 e 2).
 - **Como reverter:** `regra_3_mais_de_um_pagamento` e `falta_no_pedido`, em `src/nextai/politica.py`.
 - **Status:** Adotada.
 
@@ -305,7 +318,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 
 - **Casos que o treino não mostra (ficam vazios):** pergunta com um só candidato; escalada sem permissão para nenhum de vários candidatos; escalada por resposta reprovada pela guarda.
 - **Justificativa:** a entrega segue o padrão pedido, e o financeiro vê qual pagamento motivou a escalada sem refazer a busca. A coluna `acao` é a única que autoriza envio.
-- **Medido nos 7.800:** `protocolo` preenchido em 3.602 `enviar`, 1.169 `escalar` e 991 perguntas (443 com lista cortada). 271 perguntas por vários pagamentos têm um só candidato e ficam vazias.
+- **Medido nos 7.800:** `protocolo` preenchido em 3.880 `enviar`, 1.169 `escalar` e 984 perguntas (443 com lista cortada). Antes da alternativa A da D-021 eram 3.602, 1.169 e 991, e 271 perguntas por vários pagamentos tinham um só candidato e ficavam vazias; com a A, nenhuma pergunta por vários pagamentos fica sem `protocolo`.
 - **Risco:** um sistema que anexe o arquivo sempre que houver nome de arquivo mandaria comprovante a quem não tem permissão. Quem consumir o CSV deve filtrar `acao = enviar`.
 - **Como reverter:** `python -m nextai.predicoes --formato estrito` preenche os dois só em `enviar`; para mudar o padrão, o `default` de `--formato` em `src/nextai/predicoes.py`.
 - **Status:** Adotada.
@@ -319,7 +332,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
   - Todo pagamento do fornecedor cujo padrão é `CC-RH-02` conta como folha, inclusive nos candidatos de `multiplos`.
   - Centro ausente ou inexistente não é divergência: continua valendo a D-011.
 - **Justificativa:** na dúvida, não enviar. A regra é geral e só restringe.
-- **Medido:** 0 ações mudam nos 8.000 e 0 erros graves no gabarito. Na base, os 4.891 pagamentos escolhidos trazem o centro padrão, e os 1.805 fornecedores têm padrão.
+- **Medido:** 0 ações mudam nos 8.000 e 0 erros graves no gabarito. Na base, os 4.891 pagamentos escolhidos (antes da alternativa A) trazem o centro padrão, e os 1.805 fornecedores têm padrão. Medido de novo com a alternativa A (D-021, 5.179 pagamentos escolhidos): nenhuma das 8.000 decisões escala por centro diferente do padrão.
 - **Custo:** em uma base com rateio, um pagamento legítimo de outro centro passaria a ir para o financeiro.
 - **Limite:** não percebe erro no cadastro, nem pagamento da folha gravado com o CNPJ de outra empresa.
 - **Onde entra:** no passo 6 da ordem da D-005. Complementa a D-025.
@@ -339,6 +352,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
   - Slack: id do usuário e horário da mensagem, sem o canal. Daria para mandar mensagem direta ao usuário; responder na conversa original exigiria o canal, que a exportação não traz.
   - CSV: nome, e-mail, área e texto, sem número de chamado. Não há canal; a saída natural é um e-mail ao endereço da linha.
 - **Desenho de produção (hipótese, não construído):** o agente gera a decisão e o rascunho; o financeiro revisa numa fila; só depois um módulo de envio entrega pelo canal de origem, ou por e-mail para todas as origens, o que é mais simples.
+- **Revisão prioritária (recomendação, não implementada):** os 284 pedidos que a alternativa A da D-021 resolveu trazem na justificativa a nota "Nome do fornecedor aproximado e confirmado por data e valor."; a fila de revisão deveria colocá-los na frente, em especial os 278 que viraram `enviar`.
 - **Limite:** o `predicoes.csv` não tem coluna de origem nem de destino, porque as colunas seguem o case (D-001). A origem de cada pedido fica nas tabelas internas de `data/processed/`, fora do Git.
 - **Onde entra:** pontos de intervenção humana (ARQUITETURA, seção 7); fora de escopo no README; "envio das mensagens" sem custo no `CUSTO.md`.
 - **Como reverter:** se um dia houver envio automático, exigir antes a autenticação do remetente e registrar a mudança como nova decisão.
