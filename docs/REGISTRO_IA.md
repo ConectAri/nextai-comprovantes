@@ -286,3 +286,37 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 **Riscos e limites:**
 - O desenho de produção é hipótese e não foi testado; a exportação do Slack não traz o canal.
 - Só documentos mudaram: pytest e ruff não são afetados.
+
+---
+
+## 2026-12-15. Sessão 12 (Etapa 4, parte 3: relatório técnico por critério). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Criar `docs/RELATORIO_TECNICO.md`, o ponto de entrada para a avaliação, com uma seção por critério (desempenho, conformidade, engenharia, IA, comunicação), resumo, mapa critério → evidência, riscos e uma tabela de números de referência com o comando de cada um.
+- No `README.md`, citar o relatório na tabela de entregas e na árvore de pastas. Registrar esta sessão.
+- Sem alterar regra, limiar, texto de resposta nem código do pipeline; parar e avisar se um número ou afirmação dos documentos contradisser o código ou o `predicoes.csv`; nenhum acerto estimado para os 7.800 pedidos nem horas economizadas.
+- Depois da entrega: atualizar os status das decisões na `DECISOES.md`.
+
+**Produzido:** `docs/RELATORIO_TECNICO.md`, uma linha na tabela e uma na árvore de pastas do `README.md`, os status de cinco decisões na `docs/DECISOES.md` e esta entrada.
+
+**Conferido:**
+- Todos os números do relatório foram reproduzidos por comando (os 12 comandos estão no próprio relatório, seção 7) e coincidem com o README, o `avaliacao.md`, a `DECISOES.md` e o `qualidade_dados.md`. Nenhuma divergência com o código nem com o `predicoes.csv`.
+- A avaliação foi regenerada com `python -m nextai.avaliacao`: as 95 linhas de tabela saíram iguais às de `docs/avaliacao.md`.
+- Contagens feitas no `predicoes.csv`: ações, regra de cada justificativa (as cinco contagens das regras 1, 2, 3, 5 e 6 mais as 25 da D-025 somam 7.800), protocolo e arquivo por ação, no máximo 4 linhas por resposta, 0 respostas com 5 ou mais dígitos seguidos fora de data e valor.
+- Contagens de defeitos na coluna "Tratamento": 73 códigos, 19 corrigidos, 38 sinalizados e 16 descartados.
+- Não reproduzidos por comando: os números das alternativas A e B da D-021 (284, 110 e 0 de 1.563), porque o script de medição não está no repositório (medidos na sessão 5); o valor da assinatura, informado pelo autor.
+- `pytest -q`: 274 testes; `ruff check .` limpo; `ruff format --check .` sem arquivos a reformatar; verificador de links relativos e âncoras nos documentos alterados, sem nenhum quebrado.
+
+**Mudanças em regras, limiares, textos ou código:** nenhuma.
+
+**Mudança de documentação (não é regra nem código):** na `docs/DECISOES.md`, D-004, D-011, D-013, D-017 e D-022 passaram de "Hipótese" para "Adotada", cada uma com a hipótese que ainda falta validar (a D-004, com a medição no gabarito). A D-021 não mudou: segue como "Hipótese", à espera da escolha entre a regra atual, A e B. O código e o comportamento já eram esses; o status só passa a dizer o que o código faz.
+
+**Aceito:** o relatório técnico por critério, com o mapa critério → evidência e a tabela de números de referência com o comando de cada um; a recusa de estimar o acerto nos 7.800 e as horas economizadas; a reclassificação dos status das decisões (de "Hipótese" para "Adotada", com a hipótese que falta validar).
+
+**Rejeitado ou revisado manualmente:** li o relatório inteiro e reproduzi no chat, de forma independente, as contagens por regra do `predicoes.csv` (487, 4.286, 1.262, 765, 975 e 25, que somam 7.800), os 73 códigos de defeito (19, 38 e 16) e as 12 sessões; conferi que o texto não afirma acerto fora do gabarito; os números das alternativas A e B da D-021 ficaram sem comando e viraram pendência.
+
+**Riscos e limites:**
+- O relatório resume e aponta: se um documento de origem mudar, os números dele precisam ser reconferidos pelos comandos da seção 7.
+- A frase sobre a principal fonte de divergência com o gabarito oculto (D-021) é uma hipótese do autor, por analogia com o treino; não foi medida nos 7.800.
+- Os exemplos de resposta do relatório são sintéticos, gerados pelo código com valores inventados.
+- A apresentação é presencial e fica fora do repositório; o relatório não a descreve nem estima horas.
