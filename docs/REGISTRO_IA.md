@@ -264,3 +264,25 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - A tabela "Parser → teste" lista só os testes que existem: os testes do Excel usam um só conjunto de nomes de coluna.
 - A revisão de segurança procura padrões e o que está no cadastro; ela não prova a ausência de qualquer dado sensível.
 - O e-mail pessoal aparece nos commits públicos, por escolha; o risco é spam. O histórico foi mantido: reescrevê-lo mudaria todos os hashes e não removeria o que o GitHub já serviu.
+
+---
+
+## 2026-12-15. Sessão 11 (Decisão D-031: entrega da resposta ao solicitante). Ferramenta: Claude (chat)
+
+**Prompt (resumo):**
+- Pergunta: por qual caminho a decisão chegaria ao solicitante (planilha, Slack, e-mail)?
+- Pedido para registrar a resposta como decisão e acrescentar o trecho à arquitetura.
+
+**Produzido:** D-031 em `docs/DECISOES.md`, a subseção "Entrega da resposta ao solicitante" e duas linhas de tabela em `docs/ARQUITETURA.md`, e uma frase no `README.md`. Escritos pelo chat, com acesso de escrita à pasta liberado por mim durante a sessão; o Claude Code não foi usado.
+
+**Medido:** só a estrutura dos pedidos (nomes dos campos de cada origem), sem ler conteúdo.
+
+**Mudanças em regras, limiares, textos de resposta ou código:** nenhuma.
+
+**Aceito:** registrar a entrega como fora do escopo, com revisão do financeiro antes de qualquer envio; o desenho de produção como hipótese.
+
+**Rejeitado ou revisado manualmente:** não implementar envio nem integração; não afirmar na banca que o agente responde no Slack ou na planilha; os campos de cada origem foram conferidos antes de escrever a tabela.
+
+**Riscos e limites:**
+- O desenho de produção é hipótese e não foi testado; a exportação do Slack não traz o canal.
+- Só documentos mudaram: pytest e ruff não são afetados.
