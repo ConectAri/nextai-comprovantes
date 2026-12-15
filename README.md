@@ -1,1 +1,225 @@
-# nextai-comprovantes
+# Case Next AI (Grupo OLX): agente de comprovantes de pagamento
+
+> **Os dados deste case são fictícios e não estão neste repositório.** A base fornecida pelo programa (comprovantes, pedidos, cadastros e gabarito de treino) deve ser colocada **só na sua máquina**, em `data/raw/base_candidato/`. A pasta `data/` é ignorada pelo Git. Veja [Dados e segurança](#dados-e-segurança).
+
+## O problema
+
+Solicitantes de oito áreas pedem comprovantes de pagamento em texto livre, por CSV, Slack e e-mail, muitas vezes sem data ou valor. O agente lê o pedido e decide uma de três ações:
+
+- `enviar`: identifica o comprovante certo e redige uma resposta curta;
+- `pedir_informacao`: diz exatamente o que falta para localizar o pagamento;
+- `escalar`: encaminha ao time financeiro, quando o comprovante não existe ou o solicitante não tem permissão.
+
+A base tem 150.000 registros de comprovantes em 175 arquivos (XML, TXT e Excel, com defeitos de qualidade) e 8.000 pedidos. O erro mais grave é enviar um comprovante a quem não tem permissão; por isso, na dúvida, o agente pergunta ou escala, e nunca envia. Todas as regras estão em código, de forma determinística, sem LLM.
+
+## Como rodar do zero
+
+### 1. Requisitos
+
+- Python 3.11 ou superior. O projeto foi desenvolvido e testado em Python 3.14.6 ([D-008](docs/DECISOES.md)); **não foi testado em 3.11**.
+- Git e um terminal (os comandos abaixo são de macOS ou Linux).
+
+### 2. Instalar
+
+```bash
+git clone <endereço deste repositório>
+cd <pasta do repositório>
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+As dependências (`pandas`, `pyarrow`, `lxml`, `openpyxl`, `rapidfuzz`, `pytest`, `ruff`) estão fixadas em `requirements.txt`. O pipeline não usa API, chave, token nem variável de ambiente.
+
+### 3. Colocar a base
+
+Copie a base recebida para `data/raw/base_candidato/` (crie as pastas). Ela deve ficar assim:
+
+```
+data/raw/base_candidato/
+├── centros_de_custo.xlsx          # abas centros_de_custo, fornecedores e solicitantes
+├── comprovantes/
+│   ├── xml/                       # 100 arquivos .xml
+│   ├── txt/                       # 50 arquivos .txt
+│   └── excel/                     # 25 arquivos .xlsx
+├── pedidos/
+│   ├── pedidos.csv                # 3.000 pedidos
+│   ├── slack_export.json          # 3.000 pedidos
+│   └── emails/                    # 2.000 arquivos .eml
+├── treino/
+│   └── respostas_treino.csv       # gabarito dos 200 pedidos de treino
+├── politica_atendimento.md        # só para leitura: o código não lê
+└── dicionario_layouts.md          # só para leitura: o código não lê
+```
+
+Para usar outra pasta, passe `--base CAMINHO` a qualquer comando. O Git nunca recebe esses arquivos.
+
+### 4. Rodar o pipeline
+
+Cada etapa lê o resultado da anterior. A partir da raiz do repositório:
+
+```bash
+export PYTHONPATH=src
+python -m nextai.parsers      # comprovantes -> data/processed/comprovantes.parquet
+python -m nextai.pedidos      # pedidos      -> data/processed/pedidos.parquet
+python -m nextai.busca        # busca        -> data/processed/busca.parquet
+python -m nextai.decisao      # decisões     -> data/processed/decisoes.parquet
+python -m nextai.predicoes    # gera e valida o predicoes.csv, na raiz
+python -m nextai.avaliacao    # mede no gabarito -> data/processed/avaliacao.md
+```
+
+- No terminal saem só agregados (contagens), nunca linhas da base.
+- Medido uma vez, numa cópia limpa do repositório na máquina do autor, o pipeline inteiro levou cerca de 2 minutos (instalar as dependências: 27 s; `nextai.parsers`: 61 s; cada uma das outras etapas: 10 s ou menos). Os tempos variam com a máquina.
+- `nextai.predicoes` grava num arquivo temporário, valida e só então substitui o `predicoes.csv`. Se a validação falhar, o arquivo anterior fica como está.
+- `nextai.predicoes` recalcula as decisões na ordem adotada (`base`) e exclui os 200 pedidos do gabarito: o arquivo traz os 7.800 restantes.
+- Para voltar ao formato em que `protocolo` e `arquivo` só aparecem em `enviar`: `python -m nextai.predicoes --formato estrito` ([D-028](docs/DECISOES.md)).
+- Para medir a outra ordem de precedência sem sobrescrever o resultado: `python -m nextai.decisao --ordem permissao_antes --saida data/processed/decisoes_alt.parquet` ([D-005](docs/DECISOES.md)).
+- Perfilamento da base, que deu origem ao relatório de qualidade: `python scripts/perfilar_base.py` (grava `data/processed/perfil.json`).
+
+### 5. Testes e estilo
+
+```bash
+pytest -q
+ruff check .
+ruff format --check .
+```
+
+Os testes usam só dados sintéticos criados no próprio teste. Eles rodam sem a base.
+
+## O que o repositório entrega
+
+| Item | Onde |
+|---|---|
+| Predições dos 7.800 pedidos sem gabarito | [`predicoes.csv`](predicoes.csv) |
+| Código do agente (parsers, pedidos, busca, política, decisão, máscara, predições, avaliação) | [`src/nextai/`](src/nextai) |
+| Testes automatizados | [`tests/`](tests) |
+| Relatório de qualidade dos dados | [`docs/qualidade_dados.md`](docs/qualidade_dados.md) (e `scripts/perfilar_base.py`) |
+| Decisões e premissas, com contexto, opções, escolha e como reverter | [`docs/DECISOES.md`](docs/DECISOES.md) |
+| Avaliação: matriz de confusão, classes de erro e limites | [`docs/avaliacao.md`](docs/avaliacao.md) |
+| Arquitetura, alternativas descartadas e pontos de intervenção humana | [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) |
+| Registro de uso de IA | [`docs/REGISTRO_IA.md`](docs/REGISTRO_IA.md) |
+
+Também fazem parte: `requirements.txt`, `pyproject.toml`, `LICENSE` (MIT) e o `CLAUDE.md`, com as instruções do projeto para o Claude Code, ferramenta usada no desenvolvimento.
+
+### Colunas do `predicoes.csv`
+
+`id_pedido`, `acao`, `protocolo`, `arquivo`, `justificativa`, `resposta_rascunho`, nessa ordem, em UTF-8, com fim de linha LF ([D-001](docs/DECISOES.md)).
+
+- `acao` é a **única** coluna que autoriza um envio. `protocolo` e `arquivo` também aparecem em algumas escaladas e perguntas, para o financeiro conferir ([D-028](docs/DECISOES.md)).
+- `resposta_rascunho` tem até 5 linhas e nunca traz conta de destino nem código de barras.
+
+## O que foi implementado
+
+Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+
+1. **Leitura dos comprovantes** (`nextai.parsers`): XML (2 layouts), TXT (3 layouts) e Excel (3 famílias de colunas) viram uma tabela única de 150.000 registros, com o valor original, o valor normalizado e os defeitos de cada campo. Linhas quebradas são recuperadas quando possível; nada é completado.
+2. **Leitura dos pedidos** (`nextai.pedidos`): CSV, Slack e e-mail viram uma tabela única de 8.000 pedidos. Fornecedor, data, valor e forma saem por regex e regras. A área do solicitante vem sempre do cadastro, nunca do texto.
+3. **Busca do comprovante** (`nextai.busca`): chave exata primeiro; nome aproximado só com candidato único, margem sobre o segundo e confirmação por data ou valor. Registros com o mesmo protocolo são um só pagamento, e vale a 2ª via.
+4. **Política em código** (`nextai.politica`): as 6 regras do atendimento, mais as regras de segurança adicionais ([D-025](docs/DECISOES.md), [D-029](docs/DECISOES.md)), como funções puras e com testes.
+5. **Decisão e resposta** (`nextai.decisao`, `nextai.mascaramento`): ordem de precedência configurável, respostas de modelo fixo e uma guarda que troca qualquer resposta suspeita pela escalada padrão.
+6. **Predições** (`nextai.predicoes`): gera o `predicoes.csv` e o valida antes de entregá-lo.
+7. **Avaliação** (`nextai.avaliacao`, `nextai.conferencias`): matriz de confusão e classes de erro no gabarito, teste de estresse de permissão e conferência das respostas, sem usar o gabarito.
+8. **Testes**: 274 testes com `pytest`.
+
+## O que ficou fora de escopo
+
+- **LLM no pipeline.** Não é usado ([D-007](docs/DECISOES.md), [D-009](docs/DECISOES.md)). Por isso o repositório não tem chaves, custos de API nem `docs/custos.md`.
+- **Enviar mensagens.** O agente não manda e-mail nem mensagem no Slack e não anexa arquivos: ele gera a decisão e um rascunho de resposta.
+- **Conferir quem é o remetente.** O e-mail ou o id do Slack do pedido são tomados como verdadeiros ([D-015](docs/DECISOES.md)).
+- **Conversa de acompanhamento.** O pipeline é em lote e cada pedido é independente: a resposta a uma pergunta não é lida de volta.
+- **Redações novas de pedido.** As regras de extração cobrem os moldes da base; uma redação diferente pode ficar sem campo e cair em `pedir_informacao` ([limites](docs/qualidade_dados.md#95-limites)).
+- **Afrouxar o nome aproximado.** As alternativas A e B da [D-021](docs/DECISOES.md) foram medidas e não adotadas: 10 envios do gabarito viram pergunta.
+- **Estimativa de horas ou de economia.** Não foi medida e não é afirmada.
+- **Python 3.11.** Declarado como mínimo, mas não executado.
+
+## Resultados medidos
+
+### Gabarito de treino (200 pedidos)
+
+O gabarito só mede: nem a busca nem a decisão o leem. Fonte: [`docs/avaliacao.md`](docs/avaliacao.md), seção 4.
+
+| gabarito \ decisão | enviar | pedir_informacao | escalar | revocação |
+|---|---|---|---|---|
+| enviar | 90 | 10 | 0 | 90,0% |
+| pedir_informacao | 0 | 50 | 0 | 100,0% |
+| escalar | 0 | 0 | 50 | 100,0% |
+| precisão | 100,0% | 83,3% | 100,0% | |
+
+- **Acerto:** 190 de 200 (95,0%).
+- **Erros graves** (enviar quando não devia, ou enviar outro comprovante): **0**.
+- **Erros médios** (perguntar quando o gabarito manda enviar, o lado seguro): 10. Todos têm a mesma causa: fornecedor escrito com erro e parecido com mais de uma empresa ([D-021](docs/DECISOES.md)).
+- **Erros leves** (perguntar x escalar): 0.
+- **Limite estatístico (95%, regra de três):** com 0 erros graves, a taxa real poderia chegar a 3,0% entre os 100 casos em que o gabarito não manda enviar, e a 3,3% entre os 90 envios feitos.
+- **Cuidado:** os 200 não são uma amostra separada, porque foram consultados durante o desenvolvimento. Os números tendem a ser otimistas para os outros 7.800.
+
+### Conferências sem gabarito (8.000 pedidos)
+
+Fonte: [`docs/avaliacao.md`](docs/avaliacao.md), seção 4.
+
+- As duas ordens de precedência dão a mesma ação em todos os 8.000 pedidos (0 diferenças).
+- **Teste de estresse de permissão:** a área do solicitante foi trocada por cada uma das 8 áreas do cadastro, em 4.891 pedidos com pagamento único: 39.128 combinações. Houve 4.831 envios, exatamente os esperados por um critério escrito à parte, e **0 violações**.
+- **Conferência das respostas:** 12 verificações (até 5 linhas, fornecedor, data e valor corretos no envio, a pergunta diz o que falta, a escalada avisa o financeiro, nenhuma sequência longa de dígitos), com 0 problemas.
+
+### `predicoes.csv` (7.800 pedidos sem gabarito)
+
+Contagens feitas no próprio arquivo.
+
+| ação | pedidos | % |
+|---|---|---|
+| enviar | 3.602 | 46,2% |
+| pedir_informacao | 2.237 | 28,7% |
+| escalar | 1.961 | 25,1% |
+
+- **Escalonamentos (1.961):** 1.169 por falta de permissão, com o pagamento identificado (`protocolo` e `arquivo` preenchidos); 765 sem comprovante utilizável; 25 de solicitantes de Finanças fora da folha; 2 sem permissão para nenhum de vários pagamentos possíveis.
+- **Perguntas (2.237):** 1.262 por haver mais de um pagamento possível e 975 porque o pedido não identifica o pagamento.
+- **SHA-256:** `94fdb195e59d4ee8f1ff6124bf80e06645e8ba4f78d09052b95f1f93de5470e1`. O mesmo valor saiu em execuções repetidas e refazendo todo o pipeline a partir da base.
+
+Para conferir as contagens por ação:
+
+```bash
+python -c "import pandas as pd; print(pd.read_csv('predicoes.csv').acao.value_counts())"
+```
+
+Não há gabarito para esses 7.800 pedidos: os números acima mostram a distribuição das ações, não o acerto. A medida de acerto é a do gabarito de 200.
+
+## Estrutura do repositório
+
+```
+.
+├── README.md
+├── CLAUDE.md                  # instruções do projeto para o Claude Code
+├── predicoes.csv              # saída final: 7.800 pedidos
+├── requirements.txt, pyproject.toml, LICENSE
+├── scripts/
+│   └── perfilar_base.py       # perfilamento da base de comprovantes
+├── src/nextai/
+│   ├── parsers/               # XML, TXT e Excel -> tabela única de comprovantes
+│   ├── pedidos/               # CSV, Slack e .eml -> tabela única de pedidos; extração de campos
+│   ├── cadastros.py           # centros de custo, fornecedores e solicitantes
+│   ├── busca.py               # identificação do pagamento
+│   ├── politica.py            # as regras, como funções puras
+│   ├── decisao.py             # ordem de precedência, resposta e decisoes.parquet
+│   ├── mascaramento.py        # texto das respostas e guarda de segurança (regra 4)
+│   ├── predicoes.py           # gera e valida o predicoes.csv
+│   ├── avaliacao.py           # mede no gabarito
+│   └── conferencias.py        # conferências que não usam o gabarito
+├── tests/                     # pytest, só dados sintéticos
+├── docs/
+│   ├── ARQUITETURA.md
+│   ├── DECISOES.md
+│   ├── qualidade_dados.md
+│   ├── avaliacao.md
+│   └── REGISTRO_IA.md
+└── data/                      # NÃO versionado: raw/ (a base) e processed/ (saídas intermediárias)
+```
+
+## Dados e segurança
+
+- **A base é fictícia** (fornecedores, CNPJs com prefixo 99, contas, pessoas e e-mails inventados), mas é tratada como sensível. Ela **não** está no repositório e **não deve** ser publicada nele; `data/`, `*.zip` e `.env` estão no `.gitignore`.
+- **`data/processed/` fica só na sua máquina.** `comprovantes.parquet` tem contas de destino completas; `pedidos.parquet` tem nomes, e-mails e o texto dos pedidos.
+- **O `predicoes.csv` é versionado.** Traz razão social, data e valor dos pagamentos enviados, além de protocolos e nomes de arquivo, porque a resposta ao solicitante exige fornecedor, data e valor. A validação de `nextai.predicoes` garante que nenhuma coluna tenha e-mail, CNPJ, nome de solicitante nem sequência longa de dígitos (conta ou código de barras).
+- **Testes e documentos** usam só dados sintéticos ou exemplos mascarados.
+- Não há chaves, tokens nem senhas no código ou no histórico.
+
+## Licença
+
+MIT. Veja [`LICENSE`](LICENSE).
