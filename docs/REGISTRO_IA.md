@@ -361,3 +361,50 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - A leitura nova é a do script original da sessão 5, que não estava versionado; a anterior, mais próxima da redação da D-021, fica impressa só para comparação. As duas dão 0 erros, mas diferem em quais pedidos entram.
 - O comando C13 precisa do pipeline já rodado e da base em `data/raw/`.
 - Esta sessão não decide a D-021: apenas torna reproduzíveis os números que a sustentam.
+
+---
+
+## 2026-12-15. Sessão 14 (Etapa 2a da D-021: adotar a alternativa A sob travas). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Adotar a alternativa A da D-021 no código, como segundo caminho de `resolver_fornecedor`: a regra de sempre roda primeiro e só o resultado "ambiguo" tenta a A. Sem mudar `LIMIAR_NOME` nem `MARGEM_NOME`; nenhum pedido que não era "ambiguo" pode mudar de resolução; a permissão (regras 1 e 2, D-025, D-029) continua checada sobre o pagamento achado; o pedido ganha uma flag e uma justificativa com prefixo "Regra N:"; a resposta cita o fornecedor do cadastro.
+- Seis travas, todas obrigatórias: gabarito (só medir, sem olhar os 10 casos), estresse de permissão, teste de risco pela função real nas duas leituras, transições só dentro dos 289 ambíguos, verificações de resposta e validação do `predicoes.csv`, testes e lint. Se uma falhasse: desfazer o código e deixar o `predicoes.csv` como estava.
+- Não atualizar documentos nesta etapa, só esta sessão. Nada commitado.
+
+**Produzido:**
+- `src/nextai/busca.py`: `_aceitar_por_data_e_valor` (a A), `resolver_fornecedor` e `buscar` com o parâmetro `alternativa_a` (padrão verdadeiro; falso reproduz a regra de antes, só para medir), a flag `FLAG_POR_DATA_E_VALOR` (`fornecedor_aproximado_por_data_e_valor`) e o campo `cnpjs_de_fora` em `Fornecedores`.
+- `src/nextai/politica.py` e `src/nextai/decisao.py`: o campo `nome_aproximado_por_data_e_valor` no `Caso` e a nota "Nome do fornecedor aproximado e confirmado por data e valor." ao fim da justificativa. A ação e o prefixo "Regra N:" não mudam.
+- `scripts/medir_nome_ambiguo.py`: passa a medir o risco pela busca real (`buscar`) e mantém a reprodução da regra de antes, da A e da B.
+- Testes: 25 novos (315 no total) em `tests/test_busca.py`, `tests/test_politica.py`, `tests/test_decisao.py` e `tests/test_medir_nome_ambiguo.py`, com dados inventados.
+- `predicoes.csv` regenerado: 284 linhas mudaram.
+
+**Definição da A adotada:** entre os nomes do universo com similaridade 85 ou mais, aceita-se se exatamente um deles tem pagamento com data **e** valor compatíveis, esse fornecedor está no cadastro e tem um único pagamento assim. Leitura adotada onde a frase e o script divergiam: o pagamento de um nome pago **fora do cadastro** também conta como concorrente (se um deles tem pagamento igual, a A recusa e o pedido continua ambíguo), embora nunca seja aceito. É a leitura mais segura (na dúvida, perguntar); o script foi alinhado a ela. Nesta base as duas leituras dão 284.
+
+**Travas (resultado):**
+1. Gabarito: matriz 100/50/50 só na diagonal (`enviar` 100 de 100, `escalar` 50 de 50, `pedir_informacao` 50 de 50). Erros graves 0, médios 0, leves 0. Limite superior de 95% de 3,0% para envio indevido. Antes: 190 de 200, com 10 erros médios.
+2. Estresse de permissão: 5.179 pedidos com pagamento único × 8 áreas = 41.432 combinações; 5.119 envios, igual aos 5.119 esperados; 0 violações. Antes: 4.891 pedidos, 39.128 combinações, 4.831 envios.
+3. Teste de risco pela função real (`buscar`), sem o fornecedor certo: 0 pagamentos errados nas duas leituras (anterior: 2.071 testados, 1.561 com vizinho; nova: 2.073 e 1.563). A reprodução do C13 segue valendo: regra de antes 289 e 271, A 284 (reimplementação e busca real), B 110.
+4. Transições: 294 pedidos resolvidos pela A (284 sem gabarito e 10 com gabarito), todos entre os 299 ambíguos de antes (289 sem gabarito e 10 com). Nenhuma coluna da busca mudou em nenhum dos 7.701 pedidos que não eram ambíguos nem nos 5 que a A não resolveu. Nas decisões, só mudaram os 294; as outras 7.706 linhas ficaram idênticas nas seis colunas. Nenhuma mudança de ação fora dos ambíguos.
+5. Doze verificações de resposta: 0 problemas; ordens de precedência: 0 de 8.000 diferentes; validação do `predicoes.csv` passou; respostas com no máximo 4 linhas, 0 reprovadas pela guarda e 0 com 5 ou mais dígitos seguidos fora de data e valor; as 278 respostas de envio citam o fornecedor do cadastro e nenhuma o nome escrito no pedido.
+6. `pytest -q`: 315 passam; `ruff check .` e `ruff format --check .` limpos. Cada teste novo da A foi conferido quebrando a A de propósito (aceitar nome com dois pagamentos, ignorar o concorrente de fora, aplicar a A em folha): o teste certo falhou em cada caso.
+
+**Transições nos 7.800 (sem gabarito), dos 284 resolvidos pela A:** 278 passaram de `pedir_informacao` para `enviar` (regra 2) e 6 continuam `pedir_informacao` (regra 3, por haver outro pagamento possível); **0 viraram `escalar`**. No gabarito, os 10 resolvidos passaram de `pedir_informacao` para `enviar`, que é o que o gabarito diz. O `predicoes.csv` foi de 3.602 / 2.237 / 1.961 para 3.880 / 1.959 / 1.961 (`enviar` / `pedir_informacao` / `escalar`), com o novo SHA-256 `f6be1dc0733aab91d09d66a400840c99652f5c19096f0353fe94877a1ef85fb0`. Pelas justificativas: Regra 1 487 (292 enviar e 195 escalar), Regra 2 4.564 (3.588 enviar e 976 escalar), Regra 3 984, Regra 5 765, Regra 6 975 e D-025 25, somando 7.800; 284 justificativas trazem a nota do nome aproximado. O pipeline completo foi regerado (parsers, pedidos, busca, decisão, predições e avaliação) e o arquivo saiu idêntico ao gerado antes à parte.
+
+**Erro e ajuste durante a sessão:**
+- Uma comparação minha entre a busca de antes e a de depois indicou 7.654 pedidos "diferentes". Era artefato: no pandas, vazio é diferente de vazio. Refeita tratando vazios como iguais, deu 0. Não foi aceita sem a segunda checagem, que bateu com a comparação exata do `predicoes.csv` (284 linhas, todas entre os resolvidos).
+- O teste `test_dois_nomes_parecidos_nunca_viram_unico` descrevia o comportamento de antes (um só dos dois Zyxo com pagamento compatível ficava ambíguo). Com a A isso deixou de ser verdade; o teste foi trocado por versões que dizem o que a A aceita e o que recusa, e o caso original continua coberto: com os dois nomes com pagamento compatível, o pedido segue ambíguo.
+
+**Mudanças em regras, limiares, textos ou código do pipeline:** o código do pipeline mudou (a A e a nota da justificativa); `LIMIAR_NOME`, `MARGEM_NOME`, as regras da política e os textos de resposta não mudaram.
+
+**Documentos não atualizados nesta etapa (ficam para a 2b):** a D-021 e a D-004 em `docs/DECISOES.md` ainda dizem que a A não foi adotada; o `README.md` e o `docs/RELATORIO_TECNICO.md` ainda citam 290 testes e os números de antes (3.602 / 2.237 / 1.961, SHA-256 `94fdb195…`, 190 de 200, estresse de 4.891 pedidos); `docs/avaliacao.md`, `docs/ARQUITETURA.md`, `docs/CUSTO.md` e `docs/qualidade_dados.md` podem citar os mesmos números. Até a 2b, esses documentos não batem com o `predicoes.csv`.
+
+**Aceito:** a alternativa A como segundo caminho da busca, sob as seis travas, com a flag e a nota na justificativa; os 25 testes novos; o novo `predicoes.csv` (3.880 / 1.959 / 1.961); a correção que o Claude Code fez da própria comparação (artefato do pandas, vazio contra vazio) depois da segunda checagem.
+
+**Rejeitado ou revisado manualmente:** nada foi rejeitado. A decisão de adotar a A foi da autora, por recomendação do chat, com a condição de que o 200 de 200 no gabarito não fosse apresentado como prova de acerto fora dele. Conferi no chat, pelo arquivo e sem rodar o pipeline: 7.800 linhas, mesmos ids e mesma ordem do arquivo anterior; 284 linhas diferentes, sendo 278 de `pedir_informacao` para `enviar` e 6 que seguem `pedir_informacao`, nenhuma para `escalar`; nas 278, protocolo e arquivo preenchidos, protocolo único e prefixo "Regra 2:"; a nota do nome aproximado aparece nas 284 justificativas e só nelas; 0 respostas com mais de 5 linhas, 0 com 5 ou mais dígitos seguidos e 0 com arroba; SHA-256 igual ao informado; as contagens por ação e por regra somam 7.800; nenhum import novo de terceiros nem leitura de ambiente; e-mails e CNPJs dos testes são inventados.
+
+**Riscos e limites:**
+- Os 200 do gabarito foram consultados durante o desenvolvimento e agora saem todos certos: os 10 erros que sobravam eram exatamente o custo da regra antiga (D-021). Isso não estima o acerto nos 7.800 e não prova que a A é segura fora do gabarito.
+- A confirmação da A é por data e valor extraídos do texto livre; uma extração errada de um dos dois pode confirmar o fornecedor errado. O teste de risco usa o nome certo do fornecedor (não um nome com erro) e 0 em 1.563 não prova risco zero.
+- A A envia 278 comprovantes que antes eram perguntas. Quem consome o `predicoes.csv` como envio automático ganha 278 envios a mais, sempre depois da checagem de permissão sobre o pagamento achado.
+- O concorrente de fora do cadastro só conta se tem pagamento com data e valor iguais; um concorrente de fora sem pagamento no período não impede a A.
+- A volta atrás é simples: `alternativa_a=False` em `resolver_fornecedor` (ou reverter o commit) devolve a regra de antes; o `predicoes.csv` anterior tinha o SHA-256 `94fdb195e59d4ee8f1ff6124bf80e06645e8ba4f78d09052b95f1f93de5470e1`.
