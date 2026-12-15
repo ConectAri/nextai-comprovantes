@@ -22,8 +22,8 @@ A base tem 150.000 registros de comprovantes em 175 arquivos (XML, TXT e Excel, 
 ### 2. Instalar
 
 ```bash
-git clone <endereço deste repositório>
-cd <pasta do repositório>
+git clone https://github.com/ConectAri/nextai-comprovantes.git
+cd nextai-comprovantes
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -68,7 +68,7 @@ python -m nextai.avaliacao    # mede no gabarito -> data/processed/avaliacao.md
 ```
 
 - No terminal saem só agregados (contagens), nunca linhas da base.
-- Medido uma vez, numa cópia limpa do repositório na máquina do autor, o pipeline inteiro levou cerca de 2 minutos (instalar as dependências: 27 s; `nextai.parsers`: 61 s; cada uma das outras etapas: 10 s ou menos). Os tempos variam com a máquina.
+- Medido em duas execuções numa cópia limpa do repositório, na máquina do autor, o pipeline inteiro levou cerca de 2 minutos: somando as etapas, 125 s e 132 s (instalar as dependências: 23 a 27 s; `nextai.parsers`: 61 a 64 s; cada uma das outras etapas: 13 s ou menos). Os tempos variam com a máquina.
 - `nextai.predicoes` grava num arquivo temporário, valida e só então substitui o `predicoes.csv`. Se a validação falhar, o arquivo anterior fica como está.
 - `nextai.predicoes` recalcula as decisões na ordem adotada (`base`) e exclui os 200 pedidos do gabarito: o arquivo traz os 7.800 restantes.
 - Para voltar ao formato em que `protocolo` e `arquivo` só aparecem em `enviar`: `python -m nextai.predicoes --formato estrito` ([D-028](docs/DECISOES.md)).
@@ -96,7 +96,21 @@ Os testes usam só dados sintéticos criados no próprio teste. Eles rodam sem a
 | Decisões e premissas, com contexto, opções, escolha e como reverter | [`docs/DECISOES.md`](docs/DECISOES.md) |
 | Avaliação: matriz de confusão, classes de erro e limites | [`docs/avaliacao.md`](docs/avaliacao.md) |
 | Arquitetura, alternativas descartadas e pontos de intervenção humana | [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) |
+| Estimativa de custo: gasto no exercício, projeção para produção e otimização | [`docs/CUSTO.md`](docs/CUSTO.md) |
 | Registro de uso de IA | [`docs/REGISTRO_IA.md`](docs/REGISTRO_IA.md) |
+
+### Os 8 itens do case
+
+| # | Item do case | Onde está |
+|---|---|---|
+| 1 | README completo | Este arquivo |
+| 2 | Organização de pastas | [Estrutura do repositório](#estrutura-do-repositório), neste arquivo |
+| 3 | Decisões de arquitetura | [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e [`docs/DECISOES.md`](docs/DECISOES.md) |
+| 4 | Testes automatizados | [`tests/`](tests) (como rodar: [Testes e estilo](#5-testes-e-estilo)) |
+| 5 | Relatório de qualidade dos dados | [`docs/qualidade_dados.md`](docs/qualidade_dados.md) |
+| 6 | `predicoes.csv` | [`predicoes.csv`](predicoes.csv) |
+| 7 | Registro do uso de IA | [`docs/REGISTRO_IA.md`](docs/REGISTRO_IA.md) |
+| 8 | Estimativa de custo | [`docs/CUSTO.md`](docs/CUSTO.md) |
 
 Também fazem parte: `requirements.txt`, `pyproject.toml`, `LICENSE` (MIT) e o `CLAUDE.md`, com as instruções do projeto para o Claude Code, ferramenta usada no desenvolvimento.
 
@@ -122,7 +136,7 @@ Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 
 ## O que ficou fora de escopo
 
-- **LLM no pipeline.** Não é usado ([D-007](docs/DECISOES.md), [D-009](docs/DECISOES.md)). Por isso o repositório não tem chaves, custos de API nem `docs/custos.md`.
+- **LLM no pipeline.** Não é usado ([D-007](docs/DECISOES.md), [D-009](docs/DECISOES.md)). Por isso o repositório não tem chaves nem gasto com API: o custo do exercício, a projeção para produção e o cenário opcional com LLM, que **não** foi implementado, estão em [`docs/CUSTO.md`](docs/CUSTO.md).
 - **Enviar mensagens.** O agente não manda e-mail nem mensagem no Slack e não anexa arquivos: ele gera a decisão e um rascunho de resposta.
 - **Conferir quem é o remetente.** O e-mail ou o id do Slack do pedido são tomados como verdadeiros ([D-015](docs/DECISOES.md)).
 - **Conversa de acompanhamento.** O pipeline é em lote e cada pedido é independente: a resposta a uma pergunta não é lida de volta.
@@ -205,6 +219,7 @@ Não há gabarito para esses 7.800 pedidos: os números acima mostram a distribu
 ├── tests/                     # pytest, só dados sintéticos
 ├── docs/
 │   ├── ARQUITETURA.md
+│   ├── CUSTO.md               # estimativa de custo
 │   ├── DECISOES.md
 │   ├── qualidade_dados.md
 │   ├── avaliacao.md
@@ -214,7 +229,7 @@ Não há gabarito para esses 7.800 pedidos: os números acima mostram a distribu
 
 ## Dados e segurança
 
-- **A base é fictícia** (fornecedores, CNPJs com prefixo 99, contas, pessoas e e-mails inventados), mas é tratada como sensível. Ela **não** está no repositório e **não deve** ser publicada nele; `data/`, `*.zip` e `.env` estão no `.gitignore`.
+- **A base é fictícia** (fornecedores, CNPJs com prefixo 99, contas, pessoas e e-mails inventados), mas é tratada como sensível. Ela **não** está no repositório e **não deve** ser publicada nele; `data/`, `*.zip`, `*.parquet` e `.env` estão no `.gitignore`.
 - **`data/processed/` fica só na sua máquina.** `comprovantes.parquet` tem contas de destino completas; `pedidos.parquet` tem nomes, e-mails e o texto dos pedidos.
 - **O `predicoes.csv` é versionado.** Traz razão social, data e valor dos pagamentos enviados, além de protocolos e nomes de arquivo, porque a resposta ao solicitante exige fornecedor, data e valor. A validação de `nextai.predicoes` garante que nenhuma coluna tenha e-mail, CNPJ, nome de solicitante nem sequência longa de dígitos (conta ou código de barras).
 - **Testes e documentos** usam só dados sintéticos ou exemplos mascarados.

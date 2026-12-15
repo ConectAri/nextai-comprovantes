@@ -46,7 +46,7 @@ O agente é um **pipeline em lote e determinístico**: cada etapa lê o arquivo 
 **O que faz.** Lê as três abas do cadastro: centros de custo (área dona e coluna `restrito`), fornecedores (razão social, CNPJ e centro de custo padrão) e solicitantes (nome, e-mail, área e id do Slack).
 
 **Por quê.**
-- A área do solicitante vem **sempre** do cadastro, identificada por e-mail ou id do Slack. A área escrita no pedido, ou na assinatura do e-mail, nem é lida: qualquer um poderia escrever o que quisesse ([D-015](DECISOES.md)).
+- A área do solicitante vem **sempre** do cadastro, identificada por e-mail ou id do Slack. A área escrita no pedido, ou na assinatura do e-mail, só é guardada como `area_declarada`, e a divergência com o cadastro é marcada; ela **nunca vale como permissão**, porque qualquer um poderia escrever o que quisesse ([D-015](DECISOES.md)).
 - A coluna `restrito` é lida como lista de áreas autorizadas, sempre no sentido de restringir ([D-024](DECISOES.md)).
 - O centro de custo padrão do fornecedor substitui o centro ausente do comprovante, nos limites das [D-011](DECISOES.md) e [D-012](DECISOES.md).
 
@@ -111,7 +111,9 @@ O agente é um **pipeline em lote e determinístico**: cada etapa lê o arquivo 
 5. Vários pagamentos: perguntar (regra 3), ou escalar se ninguém tem permissão.
 6. Um pagamento: sem permissão, escalar (regras 1 e 2, [D-029](DECISOES.md)); com permissão, enviar.
 
-Se nenhuma regra se aplica, o padrão é **escalar**. `protocolo` e `arquivo` só ficam preenchidos em `enviar`; o que a busca identificou nos outros casos vai em colunas internas ([D-028](DECISOES.md)).
+Se nenhuma regra se aplica, o padrão é **escalar**.
+
+No `decisoes.parquet`, `protocolo` e `arquivo` só ficam preenchidos em `enviar`; o que a busca identificou nos outros casos vai em colunas internas (`protocolo_identificado`, `arquivo_identificado` e `protocolos_candidatos`). É o `predicoes.csv` que também preenche os dois campos em algumas escaladas e perguntas, no formato do treino ([D-028](DECISOES.md); veja a [seção 3.8](#38-predições-predicoespy)).
 
 ### 3.7 Máscara e guarda (`mascaramento.py`)
 
@@ -155,6 +157,19 @@ Se nenhuma regra se aplica, o padrão é **escalar**. `protocolo` e `arquivo` s�
 | Centro diferente do padrão ([D-029](DECISOES.md)) | `centro_difere_do_padrao` | `test_pagamento_comum_com_centro_diferente_do_padrao_escala`, `test_folha_com_centro_de_outra_area_escala` |
 
 Os testes das regras 1, 2, 3, 5 e 6 estão em `tests/test_politica.py`, o da regra 4, em `tests/test_mascaramento.py`, e os demais, em `tests/test_decisao.py`.
+
+**Parser → teste.** Cada parser de comprovante e cada leitor de pedido tem testes próprios, com registros e pedidos inventados, montados no próprio teste (nada copiado da base).
+
+| Parser ou leitor | Arquivo de teste | Testes | O que provam |
+|---|---|---|---|
+| XML (`parsers/xml.py`) | `tests/test_parser_xml.py` | `test_le_os_dois_layouts_conserta_defeitos_e_marca_truncado`, `test_falha_em_vez_de_descartar_texto_desconhecido` | Lê os dois layouts, conserta `&` sem escape e tag sem fechamento, marca o registro truncado como incompleto; texto desconhecido interrompe a leitura. |
+| TXT (`parsers/txt.py`) | `tests/test_parser_txt.py` | `test_pipe_ignora_linha_em_branco_e_rodape`, `test_rodape_que_nao_confere_interrompe_a_leitura`, `test_ponto_e_virgula_recupera_linha_e_le_latin1`, `test_largura_fixa_marca_linha_cortada_e_os_campos_atingidos` | Os três layouts (pipe, ponto e vírgula, largura fixa); recupera linha colada, lê latin-1, marca a linha cortada e os campos atingidos; rodapé que não confere interrompe a leitura. |
+| Excel (`parsers/excel.py`) | `tests/test_parser_excel.py` | `test_acha_o_cabecalho_e_ignora_branco_total_e_aba_oculta`, `test_coluna_desconhecida_interrompe_a_leitura` | Acha o cabeçalho, ignora linha em branco, linha de total e aba oculta; coluna desconhecida interrompe a leitura. Os testes usam um só conjunto de nomes de coluna: os outros apelidos do mapa `COLUNAS` não têm teste próprio. |
+| Pedidos em CSV (`pedidos/leitor_csv.py`) | `tests/test_pedidos_leitores.py` | `test_csv` | Data e hora no fuso de São Paulo, e-mail em minúsculas, área declarada e texto. |
+| Pedidos do Slack (`pedidos/leitor_slack.py`) | `tests/test_pedidos_leitores.py` | `test_slack_converte_o_horario_para_sao_paulo` | O horário em UTC vai para São Paulo (01:30 UTC do dia 4 é dia 3); o id do Slack é guardado e não há e-mail. |
+| Pedidos em e-mail (`pedidos/leitor_eml.py`) | `tests/test_pedidos_leitores.py` | `test_eml_repara_o_remetente_e_separa_a_assinatura` | Repara o remetente com acento cru no cabeçalho, separa corpo e assinatura (nome e área) e lê a data com fuso. |
+
+Também têm testes, fora da tabela, a normalização e a tabela única de comprovantes (`tests/test_tabela.py`), a extração de campos do texto (`tests/test_pedidos_extracao.py`) e a identificação do solicitante e a tabela de pedidos (`tests/test_pedidos_tabela.py`).
 
 ## 5. Camadas contra envio indevido
 
