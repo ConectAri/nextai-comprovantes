@@ -92,7 +92,9 @@ flowchart TD
 
 Versão simplificada (por exemplo: vários pagamentos sem permissão para nenhum deles também escalam, [D-026](docs/DECISOES.md); Finanças fora da folha escala, [D-025](docs/DECISOES.md)); a ordem completa de precedência está na [D-005](docs/DECISOES.md) (`docs/DECISOES.md`).
 
-<!-- Imagem do fluxo (Gamma): inserir aqui docs/img/fluxo-agente.png quando existir -->
+![Fluxo de decisão do agente: pedido, leitura, busca nos comprovantes, regras da política e os três resultados (enviar, pedir informação, escalar)](docs/img/fluxo-agente.png)
+
+*Resumo visual do mesmo fluxo, em versão simplificada. Imagem gerada no Gamma a partir de um prompt do autor; a ordem completa de precedência está na [D-005](docs/DECISOES.md).*
 
 ## Como rodar do zero
 
