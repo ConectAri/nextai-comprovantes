@@ -47,9 +47,9 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - **Fornecedores fora do cadastro:** eram classificados como erro de grafia de outra empresa.
 - **Detecção de layout TXT:** contava o rodapé como linha de dados; um teste com arquivo pequeno pegou.
 
-**Aceito:** (a preencher após a revisão)
+**Aceito:** o perfilador e a v0 do relatório de qualidade como ferramenta de medição, não como parser; a conferência independente pelos rodapés (quantidade e soma) para fechar os 150.000 registros.
 
-**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+**Rejeitado ou revisado manualmente:** as primeiras versões do perfilador, que a própria IA corrigiu (colunas do Excel, rodapés contados como registros, validadores rígidos, fornecedores fora do cadastro vistos como erro de grafia); revisei os resultados no chat antes do commit e mantive a base e as contas completas fora do terminal e do Git.
 
 **Riscos e limites:**
 - O perfilador não é o parser final; a recuperação de linhas quebradas é heurística.
@@ -74,8 +74,10 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 
 **Aceito:**
 - Recomendação da IA para a D-014: não enviar, e escalar, o pagamento sem data ou sem valor em todas as cópias (hipótese a validar no gabarito).
+- Parser por formato e tabela única de 150.000 linhas, com valor original e normalizado, defeitos marcados e registro incompleto nunca enviado; D-010 a D-013 como hipóteses registradas.
+- `pyarrow` como dependência nova (instalação permitida na segunda tentativa).
 
-**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+**Rejeitado ou revisado manualmente:** a D-014 foi aceita só como hipótese, a validar no gabarito; conferi no chat, só para medir, que os 100 envios do gabarito eram achados por protocolo e arquivo depois da correção do nome de arquivo; o teste frágil por expressão regular foi removido.
 
 **Riscos e limites:**
 - A recuperação de linhas quebradas é heurística.
@@ -98,9 +100,9 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 
 **Método para não contaminar com o gabarito:** amostras de texto e calibrações usaram só os pedidos sem gabarito (conferências de formato e identificação usaram os 8.000, sem as respostas); a função que monta a tabela não recebe o arquivo de treino.
 
-**Aceito:** (a preencher após a revisão)
+**Aceito:** a tabela única de 8.000 pedidos, com extração por regex e regras e sem LLM; D-015 a D-020 (área sempre pelo cadastro, ano inferido, "ontem" como a véspera, valor aproximado como faixa de meia unidade); o método que mantém o gabarito fora da extração.
 
-**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+**Rejeitado ou revisado manualmente:** não aceitei usar a área escrita no pedido como permissão (D-015); a faixa de uma unidade para cada lado foi trocada por meia unidade depois de medir contra os comprovantes; "ontem" como dia corrido ficou registrado como hipótese não validada (D-017); revisei no chat as taxas de extração e os casos difíceis antes do commit.
 
 **Riscos e limites:**
 - As regras seguem os moldes de redação desta base.
@@ -219,9 +221,9 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 
 **Mudanças em regras, limiares, textos ou código:** nenhuma.
 
-**Aceito:** (a preencher após a revisão)
+**Aceito:** o `README.md`, o `docs/ARQUITETURA.md` e a versão v3 do relatório de qualidade (coluna "Tratamento"); a execução numa cópia limpa com o mesmo SHA-256.
 
-**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+**Rejeitado ou revisado manualmente:** conferi no chat os números do README com o `predicoes.csv` (3.602, 2.237 e 1.961 por ação; escaladas 1.169, 765, 25 e 2; perguntas 1.262 e 975), os testes citados na arquitetura, a árvore da base e a varredura de dados pessoais nos arquivos de texto; apontei quatro correções (custo ausente do README, seção 3.6 da arquitetura, endereço do clone e tabela parser → teste), feitas na sessão 10; o commit foi feito em três partes.
 
 **Riscos e limites:**
 - A lista dos 8 itens do case não estava no repositório nem na conversa: a tabela de entregas do README foi montada a partir do `CLAUDE.md` e dos arquivos que existem.
@@ -252,12 +254,13 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 
 **Erro encontrado e corrigido na documentação:** a seção 3.1 da arquitetura dizia que a área escrita no pedido "nem é lida". O código a lê, guarda como `area_declarada` e marca a divergência com o cadastro, mas nunca a usa como permissão. O texto foi corrigido.
 
-**Aceito:** (a preencher após a revisão)
+**Aceito:** a estimativa de custo que só usa valor informado ou medido; a tabela "Os 8 itens do case"; a tabela "Parser → teste"; a correção da seção 3.1 da arquitetura (a área escrita no pedido é lida, mas nunca vale como permissão); `*.parquet` no `.gitignore`; a execução do zero com o mesmo SHA-256.
 
-**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+**Rejeitado ou revisado manualmente:** conferi no chat as duas buscas do `CUSTO.md` (0 linhas) e os imports de terceiros; confirmei o valor da assinatura (R$ 110,00, sem impostos); aprovei o `*.parquet` no `.gitignore` depois da revisão; decidi manter o e-mail pessoal nos commits e não reescrever o histórico do Git.
 
 **Riscos e limites:**
-- O valor da assinatura vem do autor e não foi conferido em tabela de preços. Não há valor de API: nada foi gasto nem medido.
+- O valor da assinatura (R$ 110,00, sem impostos) vem do autor e não foi conferido em tabela de preços. Não há valor de API: nada foi gasto nem medido.
 - Nada foi medido em produção; a revisão humana dos rascunhos não está custeada.
 - A tabela "Parser → teste" lista só os testes que existem: os testes do Excel usam um só conjunto de nomes de coluna.
 - A revisão de segurança procura padrões e o que está no cadastro; ela não prova a ausência de qualquer dado sensível.
+- O e-mail pessoal aparece nos commits públicos, por escolha; o risco é spam. O histórico foi mantido: reescrevê-lo mudaria todos os hashes e não removeria o que o GitHub já serviu.
