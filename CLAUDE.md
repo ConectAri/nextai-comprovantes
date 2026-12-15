@@ -83,7 +83,7 @@ Pipeline determinístico, com LLM apenas como apoio para extrair dados de texto 
 1. Parsers (XML, TXT, Excel) → esquema único de comprovantes.
 2. Leitura dos pedidos (CSV, Slack JSON, .eml) → esquema único de pedidos.
 3. Extração de campos (solicitante, área, data, valor, fornecedor): regex e regras primeiro.
-4. Busca do comprovante: chave exata primeiro; similaridade (rapidfuzz) só quando necessário, com limiar justificado e sem falsos positivos.
+4. Busca do comprovante: chave exata primeiro; similaridade (rapidfuzz) só quando necessário, com limiar justificado e sem falsos positivos. Se o nome continua ambíguo, um segundo caminho (alternativa A, D-021) aceita só o único fornecedor do cadastro com pagamento de data **e** valor compatíveis, fora da folha, com flag e nota na justificativa; `alternativa_a=False` em `resolver_fornecedor` volta à regra de antes.
 5. Motor de decisão com as 6 regras.
 6. Resposta curta (com dados bancários mascarados) e gravação do `predicoes.csv`.
 

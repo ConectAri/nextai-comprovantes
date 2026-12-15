@@ -82,7 +82,7 @@ O agente é um **pipeline em lote e determinístico**: cada etapa lê o arquivo 
 **Por quê.**
 - **Chave exata primeiro.** O fornecedor é achado pela razão social do cadastro, e o pagamento, pelo CNPJ. Comprovante sem CNPJ só entra pelo nome exato.
 - **Nome aproximado só com três condições juntas** ([D-004](DECISOES.md), [D-021](DECISOES.md)): um único candidato com similaridade de pelo menos 85 (rapidfuzz), margem de 10 pontos sobre o segundo e confirmação por data ou valor. O perfilamento mostrou fornecedores diferentes com nomes até 93% parecidos, e 1.299 das 1.805 empresas do cadastro têm outra com 85 ou mais: similaridade sozinha não separa erro de grafia de outra empresa.
-- **Nome ambíguo** vira `multiplos`, e a resposta pede a razão social ou o CNPJ.
+- **Nome ambíguo** vira `multiplos`, e a resposta pede a razão social ou o CNPJ, **salvo no segundo caminho** (alternativa A da [D-021](DECISOES.md)). Quando o primeiro caminho deixa o nome ambíguo e o pedido não é de folha, a busca aceita o fornecedor se, entre os nomes com similaridade de 85 ou mais, **exatamente um** tem pagamento com data **e** valor compatíveis, ele está no cadastro e tem um só pagamento assim. Um nome pago fora do cadastro conta como concorrente, mas nunca é aceito. A resolução vira `aproximado`, com a flag `fornecedor_aproximado_por_data_e_valor`, e a justificativa do pedido ganha a nota "Nome do fornecedor aproximado e confirmado por data e valor.". A resposta usa o nome do cadastro, nunca o escrito no pedido. A flag `alternativa_a` de `resolver_fornecedor` liga e desliga o segundo caminho.
 - **Mesmo protocolo é o mesmo pagamento** (regra 3). As cópias são consolidadas, e entre vias vale a 2ª. Cópias com data, valor ou CNPJ diferentes marcam conflito, e o pagamento não é escolhido.
 - **Pagamento sem data ou sem valor em todas as cópias** aparece como candidato, mas nunca é o escolhido ([D-014](DECISOES.md)). O que conta como "compatível" está na [D-022](DECISOES.md). **Data no futuro conta como ausente** ([D-023](DECISOES.md)).
 - **Pedido com campo que a extração não conseguiu ler** (várias datas, vários valores, vários fornecedores, número que sobrou no texto) **não filtra**: vira `sem_informacao_minima`, e o agente pergunta.
@@ -184,6 +184,7 @@ Nenhuma camada sozinha basta; cada uma cobre uma falha possível das outras.
 | Centro diferente do padrão do fornecedor escala | Dado de centro errado mandando o comprovante, inclusive da folha, à área errada | [D-029](DECISOES.md) |
 | Elegibilidade do registro e do pagamento | Enviar comprovante sem protocolo, incompleto, inválido, sem data ou sem valor | [D-010](DECISOES.md), [D-013](DECISOES.md), [D-014](DECISOES.md) |
 | Nome aproximado com três condições | Enviar o comprovante de outra empresa de nome parecido | [D-004](DECISOES.md), [D-021](DECISOES.md) |
+| Segundo caminho do nome ambíguo (alternativa A): data **e** valor, fornecedor do cadastro e pagamento único; só fora da folha; flag e nota na justificativa | Aceitar um nome ambíguo sem confirmação forte; passar despercebido na revisão. A permissão é checada depois, como em qualquer envio | [D-021](DECISOES.md) |
 | Vários pagamentos possíveis perguntam, sem listar | Escolher no chute; revelar pagamentos | [D-026](DECISOES.md) |
 | Respostas de modelo fixo e guarda | Conta, código de barras ou mais de 5 linhas na resposta | [D-027](DECISOES.md) |
 | Validação do `predicoes.csv` | Entregar arquivo com dado pessoal, sequência de dígitos ou formato errado | [D-001](DECISOES.md), [D-028](DECISOES.md) |
@@ -197,7 +198,8 @@ Nenhuma camada sozinha basta; cada uma cobre uma falha possível das outras.
 | Classificador de ML, ou modelo de "segunda opinião" | Pouco dado rotulado; um modelo assim só poderia rebaixar `enviar` para perguntar ou escalar, e precisaria de novo conjunto rotulado. | [D-009](DECISOES.md) |
 | LLM redigindo as respostas | Um texto livre pode vazar o que recebeu; o modelo fixo não vaza o que nunca recebeu. | [D-027](DECISOES.md) |
 | **Ordem de precedência `permissao_antes`** (escalar por permissão antes de perguntar) | Dá a mesma matriz nos 200 e a mesma ação nos 8.000. Fica a `base` porque decide permissão sobre um pagamento já identificado (a alternativa usa o centro padrão do fornecedor como substituto) e tem uma regra a menos. | [D-005](DECISOES.md) |
-| **Regra de grafia mais solta** (alternativas A e B) | Recuperaria os 10 envios que viram pergunta, mas afrouxa a condição de segurança da D-004. O teste de risco é só uma estimativa, e a troca precisa ser decidida, não presumida. | [D-021](DECISOES.md) |
+| **Alternativa B do nome aproximado** (exigir data e valor, manter a margem de 10 e permitir outros nomes acima de 85) | Resolveria 110 pedidos sem gabarito, contra 284 da A. A autora adotou a A, que exige o mesmo (data e valor) e é mais clara de explicar; a B não foi adotada. | [D-021](DECISOES.md) |
+| **Regra única de antes, sem segundo caminho** | Deixava como pergunta os 10 envios do gabarito e 289 pedidos sem gabarito (271 com um só pagamento compatível). Fica como caminho de reversão: `alternativa_a=False`, ou a tag `regra-conservadora`. | [D-021](DECISOES.md) |
 | Limiar de similaridade sozinho para o nome | Há fornecedores diferentes com nomes até 93% parecidos. | [D-004](DECISOES.md), [D-021](DECISOES.md) |
 | Inferir o fornecedor fora do cadastro pelo nome parecido | Sem cadastro não há centro de custo padrão; sem centro, não há como checar a permissão. | [D-012](DECISOES.md) |
 | Escalar sempre que o centro de custo for inexistente | Perderia envios com fornecedor identificado por CNPJ exato. A regra adotada usa o padrão do fornecedor só nesse caso. | [D-011](DECISOES.md) |
@@ -225,9 +227,9 @@ O agente entrega **decisões e rascunhos**: ele não envia e-mail nem mensagem e
 | Ponto | Quando | Quem | O que o agente entrega | Pedidos |
 |---|---|---|---|---|
 | **Escalar** | Comprovante não encontrado, ou solicitante sem permissão ou fora do cadastro | Time financeiro | Resposta fixa ao solicitante avisando que o financeiro vai retornar; `justificativa` com a regra; `protocolo` e `arquivo` quando o pagamento foi identificado | 1.961 (1.169 por permissão com pagamento identificado, 765 sem comprovante utilizável, 25 de Finanças fora da folha, 2 sem permissão para nenhum de vários pagamentos) |
-| **Pedir informação** | O pedido não identifica o pagamento, ou há mais de um possível | Solicitante | Resposta que diz exatamente o que falta; nos pedidos com vários pagamentos, os protocolos candidatos aparecem no `predicoes.csv` (nunca na resposta) | 2.237 (1.262 por vários pagamentos, 975 por informação insuficiente) |
+| **Pedir informação** | O pedido não identifica o pagamento, ou há mais de um possível | Solicitante | Resposta que diz exatamente o que falta; nos pedidos com vários pagamentos, os protocolos candidatos aparecem no `predicoes.csv` (nunca na resposta) | 1.959 (984 por vários pagamentos, 3 deles por nome ainda ambíguo, e 975 por informação insuficiente) |
 | **Revisão do financeiro** | Antes de qualquer mensagem sair | Time financeiro | Todo texto de `resposta_rascunho` é um rascunho | 7.800 |
-| **Escolha pendente** | Alternativas A e B do nome aproximado ([D-021](DECISOES.md)) | Responsável pelo projeto | A regra atual vale até a escolha | 10 envios do gabarito viram pergunta; 289 pedidos sem gabarito ficam com nome ambíguo |
+| **Conferência prioritária** | Nome do fornecedor aproximado e confirmado por data e valor (alternativa A, [D-021](DECISOES.md)) | Time financeiro | A nota "Nome do fornecedor aproximado e confirmado por data e valor." na `justificativa`. A fila de revisão não está implementada: é a recomendação | 284 (278 `enviar` e 6 `pedir_informacao`) |
 
 Três observações sobre essa tabela:
 
@@ -261,7 +263,7 @@ Detalhes em [avaliacao.md](avaliacao.md) (Limites) e [qualidade_dados.md](qualid
 - Os 200 do gabarito foram consultados durante o desenvolvimento, e os 7.800 restantes não têm gabarito: a taxa de acerto fora do treino não foi medida.
 - Zero erro grave em 200 não é risco zero. A regra de três supõe casos parecidos com os futuros, e os pedidos seguem poucos moldes.
 - O teste de estresse cobre a permissão, não se o pagamento é o certo nem quem é o remetente. O critério foi escrito pelo mesmo autor do motor.
-- O nome aproximado deixa de enviar em casos de grafia errada: 10 envios do gabarito viram pergunta ([D-021](DECISOES.md)).
+- O segundo caminho do nome ambíguo (alternativa A) depende de data e valor extraídos do texto livre: uma extração errada dos dois ao mesmo tempo poderia confirmar o fornecedor errado. O teste de risco (0 pagamentos errados em 1.563 pedidos com vizinho de 85 ou mais) usa o nome certo, não um nome com erro, e 0 não prova risco zero ([D-021](DECISOES.md)). Os 10 erros do gabarito que sobravam motivaram a D-021, e isso não estima o acerto nos 7.800.
 - "Ontem" não pôde ser validado contra os comprovantes, que vão até outubro de 2026 ([D-017](DECISOES.md)).
 - Em uma base com rateio entre centros de custo, a regra da [D-029](DECISOES.md) mandaria ao financeiro pagamentos legítimos.
 - A folha tem poucos pagamentos na base: os 500 pedidos de folha apontam para 4 pagamentos.
@@ -290,7 +292,7 @@ Detalhes em [avaliacao.md](avaliacao.md) (Limites) e [qualidade_dados.md](qualid
 | [D-018](DECISOES.md) | Mês citado vira período | 3.3, 6 |
 | [D-019](DECISOES.md) | Valor aproximado vira faixa | 3.3, 6 |
 | [D-020](DECISOES.md) | Fornecedor fica como escrito | 3.3, 6 |
-| [D-021](DECISOES.md) | Limiar, margem e nome ambíguo | 3.4, 5, 6, 9 |
+| [D-021](DECISOES.md) | Limiar, margem, nome ambíguo e alternativa A (segundo caminho) | 3.4, 5, 6, 7, 9 |
 | [D-022](DECISOES.md) | Pagamento compatível com o pedido | 3.4 |
 | [D-023](DECISOES.md) | Data no futuro conta como ausente | 3.4 |
 | [D-024](DECISOES.md) | Coluna `restrito` | 3.1, 3.5, 5, 6 |

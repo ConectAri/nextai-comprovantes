@@ -22,7 +22,7 @@ PYTHONPATH=src python -m nextai.avaliacao   # grava data/processed/avaliacao.md
 
 | gabarito | unico | multiplos | nenhum | sem_informacao_minima | no status esperado |
 | --- | --- | --- | --- | --- | --- |
-| enviar | 90 | 10 | 0 | 0 | 90/100 |
+| enviar | 100 | 0 | 0 | 0 | 100/100 |
 | escalar: sem permissão | 30 | 0 | 0 | 0 | 30/30 |
 | escalar: sem comprovante | 0 | 0 | 20 | 0 | 20/20 |
 | pedir: só o fornecedor | 0 | 0 | 0 | 25 | 25/25 |
@@ -32,7 +32,7 @@ PYTHONPATH=src python -m nextai.avaliacao   # grava data/processed/avaliacao.md
 
 | gabarito | pedidos | unico | protocolo certo | arquivo certo |
 | --- | --- | --- | --- | --- |
-| enviar | 100 | 90 | 90 | 90 |
+| enviar | 100 | 100 | 100 | 100 |
 | escalar: sem permissão | 30 | 30 | 30 | 30 |
 
 Dois ou mais pagamentos no mês: candidatos conferem com a lista do gabarito em 16 de 25.
@@ -43,30 +43,19 @@ Dois ou mais pagamentos no mês: candidatos conferem com a lista do gabarito em 
 | --- | --- |
 | escolheu um pagamento diferente do gabarito | 0 |
 | escolheu um pagamento quando não devia | 0 |
-| deixou de achar um envio | 10 |
+| deixou de achar um envio | 0 |
 | não identificou o pagamento de um caso sem permissão | 0 |
 | status diferente do esperado | 0 |
 | mesmo pagamento, arquivo diferente | 0 |
 
-### Os 10 maiores desacordos
+### Maiores desacordos
 
-| pedido | tipo | busca | gabarito | escolhido | texto mascarado |
-| --- | --- | --- | --- | --- | --- |
-| PED-0602 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***712 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ## de maio? Foi cerca de R$ #,# mil. |
-| PED-1858 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***663 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ## de janeiro? Foi cerca de R$ #,# mil. |
-| PED-1928 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***845 | - | Preciso do comprovante do pagamento da <FORNECEDOR>, de ####-##-##, uns R$ #,# mil. |
-| PED-4186 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***526 | - | Preciso do comprovante do pagamento da <FORNECEDOR>, de ####-##-##, uns R$ ##,# mil. |
-| PED-4454 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***427 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ##/##? Foi cerca de R$ #,# mil. |
-| PED-4904 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***281 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ####-##-##? Foi cerca de R$ #,# mil. |
-| PED-5459 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***792 | - | Preciso do comprovante do pagamento da <FORNECEDOR>, de ##/##, uns R$ ##,# mil. |
-| PED-6758 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***008 | - | Podem mandar o comprovante da <FORNECEDOR> paga em # de agosto? Foi cerca de R$ #,# mil. |
-| PED-7086 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***373 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ##/##? Foi cerca de R$ #,# mil. |
-| PED-7401 | deixou de achar um envio | multiplos (ambiguo) | PAG-2026-***291 | - | Podem mandar o comprovante da <FORNECEDOR> paga em ####-##-##? Foi cerca de R$ ##,# mil. |
+Nenhum. Antes da alternativa A da D-021 eram 10, todos do mesmo tipo (envio que a busca não achava por nome ambíguo, com a busca devolvendo `multiplos`); a tabela foi retirada porque deixou de ter linhas, e o texto mascarado deles continua no histórico do Git.
 
 ## 2. Leitura dos resultados
 
-- **Escolhas erradas:** nenhuma em 120 `unico` (90 envios e 30 sem permissão), com o mesmo protocolo e arquivo do gabarito. Zero em 120 não é prova de risco zero: pela regra de três, o erro poderia chegar a cerca de 2,5%.
-- **Os 10 envios perdidos** têm a mesma causa: fornecedor escrito com erro, parecido com mais de uma empresa do cadastro. A busca manda perguntar em vez de enviar. A alternativa e o risco dela estão em `DECISOES.md`, D-021.
+- **Escolhas erradas:** nenhuma em 130 `unico` (100 envios e 30 sem permissão), com o mesmo protocolo e arquivo do gabarito. Zero em 130 não é prova de risco zero: pela regra de três, o erro poderia chegar a cerca de 2,3%. (Antes da alternativa A: nenhuma em 120, cerca de 2,5%.)
+- **Os 10 envios que antes se perdiam** tinham a mesma causa: fornecedor escrito com erro, parecido com mais de uma empresa do cadastro, e a busca mandava perguntar em vez de enviar. A alternativa A da D-021 (aceitar o único fornecedor com pagamento de data e valor compatíveis) os acha, e os 10 passaram a `unico`. **Ressalva:** esses 10 foram o que motivou a D-021, então acertá-los agora não estima o acerto nos 7.800; o risco da A, medido à parte, está em `DECISOES.md`, D-021.
 - **Listas de vários pagamentos (16 de 25 conferem):** nas 9 diferentes, a busca conta pagamentos sem data que o gabarito não lista (D-022); em 3 delas o gabarito também cita um protocolo que não existe na base, de registro sem protocolo. A ação esperada é a mesma.
 
 ## 3. Pedidos sem gabarito (7.800)
@@ -75,16 +64,20 @@ Sem resposta conhecida: mostra a distribuição, não o acerto.
 
 | O que o pedido traz além do fornecedor ou da folha | unico | multiplos | nenhum | sem_informacao_minima |
 |---|---|---|---|---|
-| Dia e valor | 2.206 | 290 | 4 | 0 |
+| Dia e valor | 2.484 | 12 | 4 | 0 |
 | Só o valor | 2.078 | 0 | 5 | 0 |
 | Mês e valor | 246 | 0 | 390 | 0 |
 | Competência da folha e valor | 241 | 0 | 0 | 0 |
 | Só o mês | 0 | 974 | 292 | 0 |
 | "Ontem" | 0 | 0 | 99 | 0 |
 | Nada | 0 | 0 | 0 | 975 |
-| **Total** | **4.771** | **1.264** | **790** | **975** |
+| **Total** | **5.049** | **986** | **790** | **975** |
 
 Dos 790 `nenhum`: 389 com fornecedor identificado e nenhum pagamento compatível, 344 com fornecedor não encontrado e 57 com pagamento possível, mas inelegível.
+
+Antes da alternativa A da D-021, o total era 4.771 / 1.264 / 790 / 975, e a linha "Dia e valor" era 2.206 / 290 / 4. A A só mexe nos pedidos com nome ambíguo, que têm dia e valor; as demais linhas e os 790 `nenhum` não mudaram.
+
+Na linha "Mês e valor", os 246 `unico` são pedidos de folha com valor em que a data vem sem ano (defeito `data_sem_ano`); os outros 241 pedidos de folha com valor, sem esse defeito, estão na linha seguinte. As duas linhas não mudaram com a A.
 
 ## 4. Decisão
 
@@ -100,55 +93,42 @@ Motor de decisão (`decisao.py`) comparado com o gabarito, nas duas ordens de pr
 
 | gabarito \ predito | enviar | pedir_informacao | escalar | total | revocação |
 | --- | --- | --- | --- | --- | --- |
-| enviar | 90 | 10 | 0 | 100 | 90,0% |
+| enviar | 100 | 0 | 0 | 100 | 100,0% |
 | pedir_informacao | 0 | 50 | 0 | 50 | 100,0% |
 | escalar | 0 | 0 | 50 | 50 | 100,0% |
-| precisão | 100,0% | 83,3% | 100,0% |  |  |
+| precisão | 100,0% | 100,0% | 100,0% |  |  |
 
-Acerto: 190 de 200 (95,0%).
+Acerto: 200 de 200 (100,0%). Os 200 foram consultados e os 10 erros de antes motivaram a D-021; isso não estima o acerto nos 7.800 (antes: 190 de 200, 95,0%).
 
 ### Matriz de confusão, ordem `permissao_antes`
 
 | gabarito \ predito | enviar | pedir_informacao | escalar | total | revocação |
 | --- | --- | --- | --- | --- | --- |
-| enviar | 90 | 10 | 0 | 100 | 90,0% |
+| enviar | 100 | 0 | 0 | 100 | 100,0% |
 | pedir_informacao | 0 | 50 | 0 | 50 | 100,0% |
 | escalar | 0 | 0 | 50 | 50 | 100,0% |
-| precisão | 100,0% | 83,3% | 100,0% |  |  |
+| precisão | 100,0% | 100,0% | 100,0% |  |  |
 
-Acerto: 190 de 200 (95,0%).
+Acerto: 200 de 200 (100,0%). Mesma ressalva: os 200 foram consultados e isso não estima o acerto nos 7.800.
 
 ### Erros por classe
 
 | classe | base | permissao_antes |
 | --- | --- | --- |
 | grave | 0 | 0 |
-| médio | 10 | 10 |
+| médio | 0 | 0 |
 | leve | 0 | 0 |
 
 ### Desacordos, ordem `base`
 
-10 de 10.
-
-| pedido | classe | gabarito | decisão | regra | texto mascarado |
-| --- | --- | --- | --- | --- | --- |
-| PED-0602 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ## de maio? Foi cerca de R$ #,# mil. |
-| PED-1858 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ## de janeiro? Foi cerca de R$ #,# mil. |
-| PED-1928 | médio | enviar | pedir_informacao | regra_3 | Preciso do comprovante do pagamento da <FORNECEDOR>, de ####-##-##, uns R$ #,# mil. |
-| PED-4186 | médio | enviar | pedir_informacao | regra_3 | Preciso do comprovante do pagamento da <FORNECEDOR>, de ####-##-##, uns R$ ##,# mil. |
-| PED-4454 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ##/##? Foi cerca de R$ #,# mil. |
-| PED-4904 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ####-##-##? Foi cerca de R$ #,# mil. |
-| PED-5459 | médio | enviar | pedir_informacao | regra_3 | Preciso do comprovante do pagamento da <FORNECEDOR>, de ##/##, uns R$ ##,# mil. |
-| PED-6758 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em # de agosto? Foi cerca de R$ #,# mil. |
-| PED-7086 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ##/##? Foi cerca de R$ #,# mil. |
-| PED-7401 | médio | enviar | pedir_informacao | regra_3 | Podem mandar o comprovante da <FORNECEDOR> paga em ####-##-##? Foi cerca de R$ ##,# mil. |
+Nenhum. Antes da alternativa A eram 10 de 10 (todos `médio`, `enviar` esperado e `pedir_informacao` decidido, pela regra 3).
 
 ### Limite estatístico (95%, regra de três)
 
 | grupo | casos | erros graves | limite superior da taxa |
 | --- | --- | --- | --- |
 | gabarito não manda enviar | 100 | 0 | 3,0% |
-| envios feitos | 90 | 0 | 3,3% |
+| envios feitos | 100 | 0 | 3,0% |
 
 ### As duas ordens nos 8.000 pedidos
 
@@ -158,27 +138,27 @@ Pedidos com ação diferente: 0 de 8000.
 
 | grupo | pedidos | enviar | pedir_informacao | escalar |
 | --- | --- | --- | --- | --- |
-| com gabarito | 200 | 45,0% | 30,0% | 25,0% |
-| sem gabarito | 7800 | 46,2% | 28,7% | 25,1% |
+| com gabarito | 200 | 50,0% | 25,0% | 25,0% |
+| sem gabarito | 7800 | 49,7% | 25,1% | 25,1% |
 
 ### Teste de estresse de permissão
 
 | medida | valor |
 | --- | --- |
-| pedidos com pagamento único | 4891 |
+| pedidos com pagamento único | 5179 |
 | áreas testadas em cada pedido | 8 |
-| combinações testadas | 39128 |
-| envios observados | 4831 |
-| envios esperados pelo critério independente | 4831 |
+| combinações testadas | 41432 |
+| envios observados | 5119 |
+| envios esperados pelo critério independente | 5119 |
 | violações | 0 |
 
 ### Conferência das respostas
 
 | ação | respostas |
 | --- | --- |
-| enviar | 3692 |
-| pedir_informacao | 2297 |
+| enviar | 3980 |
 | escalar | 2011 |
+| pedir_informacao | 2009 |
 
 | problema procurado | casos |
 | --- | --- |
@@ -264,9 +244,10 @@ Assim que receber, dou andamento. Obrigado!
 
 ### Leitura
 
-- **Acerto:** 190 de 200. Nenhum erro grave e nenhum leve. Os 90 envios têm o protocolo e o arquivo do gabarito.
-- **Os 10 erros médios** têm a mesma causa: nome de fornecedor com erro de grafia, parecido com mais de uma empresa. O motor pede a razão social em vez de enviar (D-021). Por isso a revocação de `enviar` é 90% e a precisão de `pedir_informacao` é 83,3%.
-- **Conferências sem gabarito:** 0 violações em 39.128 combinações de pedido e área, e 0 problemas nas 8.000 respostas. O teste de estresse usa um critério de permissão escrito à parte, e os testes automáticos confirmam que ele acusa uma política frouxa.
+- **Acerto:** 200 de 200, sem erro grave, médio nem leve, e os 100 envios têm o protocolo e o arquivo do gabarito. **Ressalva obrigatória:** os 200 foram consultados durante o desenvolvimento e os 10 erros que sobravam (190 de 200 antes da alternativa A) motivaram a D-021. O 200 de 200 mede o que foi usado para ajustar; não estima o acerto nos 7.800.
+- **O que mudou com a A:** os 10 erros médios tinham a mesma causa (nome de fornecedor com erro de grafia, parecido com mais de uma empresa), e o motor pedia a razão social em vez de enviar. A A os resolve exigindo data e valor compatíveis com um único fornecedor do cadastro. Antes, a revocação de `enviar` era 90,0% e a precisão de `pedir_informacao` era 83,3%.
+- **Conferências sem gabarito:** 0 violações em 41.432 combinações de pedido e área (antes da A, 39.128), e 0 problemas nas 8.000 respostas. O teste de estresse usa um critério de permissão escrito à parte, e os testes automáticos confirmam que ele acusa uma política frouxa.
+- **Onde a A age nos 7.800:** 284 pedidos sem gabarito, 278 deles de `pedir_informacao` para `enviar`, 6 continuam `pedir_informacao` e nenhum virou `escalar` (D-021). São os pedidos para conferência prioritária do financeiro.
 
 ### Ordem adotada: `base`
 
@@ -276,13 +257,13 @@ As duas ordens dão a mesma matriz nos 200 e a mesma ação nos 8.000: a regra e
 
 A permissão seguia o centro de custo escrito na base: um pagamento da folha gravado com o centro de outra área seria enviado a ela. Agora, no pagamento único, centro escrito diferente do padrão do fornecedor escala, e todo pagamento do fornecedor da folha conta como folha.
 
-- **Efeito medido:** 0 pedidos mudam de ação nos 8.000, porque na base o centro escrito nos pagamentos escolhidos é sempre o padrão. As medições acima não mudam.
+- **Efeito medido:** 0 pedidos mudam de ação nos 8.000, porque na base o centro escrito nos pagamentos escolhidos é sempre o padrão. Com a alternativa A da D-021, que escolhe mais pagamentos, nenhuma das 8.000 decisões escala por esse motivo.
 - **Como é coberta:** por testes com dado inventado, que falham sem a regra. O teste de estresse não foi alterado e continua julgando pelo centro escrito.
 - **O que continua fora:** um erro no cadastro de fornecedores, ou um pagamento da folha gravado com o CNPJ de outra empresa, a regra não percebe.
 
 ### Limites
 
-- **Os 200 não são uma amostra separada.** Foram consultados durante o desenvolvimento: inspeção inicial, medições da busca e checagem de envios indevidos. Não houve regra ajustada a um pedido específico, mas os 95% tendem a ser otimistas para os outros 7.800.
+- **Os 200 não são uma amostra separada.** Foram consultados durante o desenvolvimento: inspeção inicial, medições da busca e checagem de envios indevidos. Não houve regra ajustada a um pedido específico, mas o acerto no gabarito (200 de 200 depois da alternativa A, 190 de 200 antes) tende a ser otimista para os outros 7.800. Em especial, os 10 erros que sobravam motivaram a D-021.
 - **Zero não é risco zero.** A regra de três supõe casos independentes e parecidos com os futuros. Os pedidos são sintéticos e seguem poucos moldes; uma redação nova fica fora do que foi medido.
 - **O estresse testa só a permissão.** Ele parte do pagamento que a busca identificou e do centro de custo escrito na base. Não testa se o pagamento é o certo, nem se o remetente é quem diz ser.
 - **Mesma leitura da política.** O critério independente foi escrito pelo mesmo autor: se a leitura estiver errada, os dois erram.

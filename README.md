@@ -68,7 +68,7 @@ python -m nextai.avaliacao    # mede no gabarito -> data/processed/avaliacao.md
 ```
 
 - No terminal saem só agregados (contagens), nunca linhas da base.
-- Medido em duas execuções numa cópia limpa do repositório, na máquina do autor, o pipeline inteiro levou cerca de 2 minutos: somando as etapas, 125 s e 132 s (instalar as dependências: 23 a 27 s; `nextai.parsers`: 61 a 64 s; cada uma das outras etapas: 13 s ou menos). Os tempos variam com a máquina.
+- Medido em duas execuções numa cópia limpa do repositório, na máquina do autor, (com o código de antes da alternativa A) o pipeline inteiro levou cerca de 2 minutos: somando as etapas, 125 s e 132 s (instalar as dependências: 23 a 27 s; `nextai.parsers`: 61 a 64 s; cada uma das outras etapas: 13 s ou menos). Os tempos variam com a máquina. Com a alternativa A, a execução do zero numa cópia limpa **não foi repetida**: o tempo e a igualdade do SHA-256 nessa condição não foram medidos de novo.
 - `nextai.predicoes` grava num arquivo temporário, valida e só então substitui o `predicoes.csv`. Se a validação falhar, o arquivo anterior fica como está.
 - `nextai.predicoes` recalcula as decisões na ordem adotada (`base`) e exclui os 200 pedidos do gabarito: o arquivo traz os 7.800 restantes.
 - Para voltar ao formato em que `protocolo` e `arquivo` só aparecem em `enviar`: `python -m nextai.predicoes --formato estrito` ([D-028](docs/DECISOES.md)).
@@ -129,12 +129,12 @@ Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 
 1. **Leitura dos comprovantes** (`nextai.parsers`): XML (2 layouts), TXT (3 layouts) e Excel (3 famílias de colunas) viram uma tabela única de 150.000 registros, com o valor original, o valor normalizado e os defeitos de cada campo. Linhas quebradas são recuperadas quando possível; nada é completado.
 2. **Leitura dos pedidos** (`nextai.pedidos`): CSV, Slack e e-mail viram uma tabela única de 8.000 pedidos. Fornecedor, data, valor e forma saem por regex e regras. A área do solicitante vem sempre do cadastro, nunca do texto.
-3. **Busca do comprovante** (`nextai.busca`): chave exata primeiro; nome aproximado só com candidato único, margem sobre o segundo e confirmação por data ou valor. Registros com o mesmo protocolo são um só pagamento, e vale a 2ª via.
+3. **Busca do comprovante** (`nextai.busca`): chave exata primeiro; nome aproximado só com candidato único, margem sobre o segundo e confirmação por data ou valor. Se o nome continua ambíguo, um segundo caminho (alternativa A da [D-021](docs/DECISOES.md)) aceita o único fornecedor do cadastro com um único pagamento em que data **e** valor conferem, e a justificativa registra isso. Registros com o mesmo protocolo são um só pagamento, e vale a 2ª via.
 4. **Política em código** (`nextai.politica`): as 6 regras do atendimento, mais as regras de segurança adicionais ([D-025](docs/DECISOES.md), [D-029](docs/DECISOES.md)), como funções puras e com testes.
 5. **Decisão e resposta** (`nextai.decisao`, `nextai.mascaramento`): ordem de precedência configurável, respostas de modelo fixo e uma guarda que troca qualquer resposta suspeita pela escalada padrão.
 6. **Predições** (`nextai.predicoes`): gera o `predicoes.csv` e o valida antes de entregá-lo.
 7. **Avaliação** (`nextai.avaliacao`, `nextai.conferencias`): matriz de confusão e classes de erro no gabarito, teste de estresse de permissão e conferência das respostas, sem usar o gabarito.
-8. **Testes**: 290 testes com `pytest`.
+8. **Testes**: 315 testes com `pytest`.
 
 ## O que ficou fora de escopo
 
@@ -143,7 +143,7 @@ Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 - **Conferir quem é o remetente.** O e-mail ou o id do Slack do pedido são tomados como verdadeiros ([D-015](docs/DECISOES.md)).
 - **Conversa de acompanhamento.** O pipeline é em lote e cada pedido é independente: a resposta a uma pergunta não é lida de volta.
 - **Redações novas de pedido.** As regras de extração cobrem os moldes da base; uma redação diferente pode ficar sem campo e cair em `pedir_informacao` ([limites](docs/qualidade_dados.md#95-limites)).
-- **Afrouxar o nome aproximado.** As alternativas A e B da [D-021](docs/DECISOES.md) foram medidas e não adotadas: 10 envios do gabarito viram pergunta.
+- **Outras formas de afrouxar o nome aproximado.** A alternativa A foi adotada como segundo caminho ([D-021](docs/DECISOES.md)). A B (resolveria 110 pedidos) e a regra de antes, sozinha, não foram adotadas. Para voltar à regra de antes: `alternativa_a=False` em `resolver_fornecedor`, ou a tag `regra-conservadora` (commit `80bdcfc`, com o `predicoes.csv` de SHA-256 `94fdb195…`).
 - **Estimativa de horas ou de economia.** Não foi medida e não é afirmada.
 - **Python 3.11.** Declarado como mínimo, mas não executado.
 
@@ -155,16 +155,16 @@ O gabarito só mede: nem a busca nem a decisão o leem. Fonte: [`docs/avaliacao.
 
 | gabarito \ decisão | enviar | pedir_informacao | escalar | revocação |
 |---|---|---|---|---|
-| enviar | 90 | 10 | 0 | 90,0% |
+| enviar | 100 | 0 | 0 | 100,0% |
 | pedir_informacao | 0 | 50 | 0 | 100,0% |
 | escalar | 0 | 0 | 50 | 100,0% |
-| precisão | 100,0% | 83,3% | 100,0% | |
+| precisão | 100,0% | 100,0% | 100,0% | |
 
-- **Acerto:** 190 de 200 (95,0%).
+- **Acerto:** 200 de 200. **Ressalva:** os 200 foram consultados durante o desenvolvimento e os 10 erros que sobravam motivaram a alternativa A da [D-021](docs/DECISOES.md); isso não estima o acerto nos 7.800. Antes da A eram 190 de 200 (95,0%), com 90 envios, 10 perguntas onde o gabarito manda enviar e 0 erros graves.
 - **Erros graves** (enviar quando não devia, ou enviar outro comprovante): **0**.
-- **Erros médios** (perguntar quando o gabarito manda enviar, o lado seguro): 10. Todos têm a mesma causa: fornecedor escrito com erro e parecido com mais de uma empresa ([D-021](docs/DECISOES.md)).
+- **Erros médios** (perguntar quando o gabarito manda enviar, o lado seguro): 0 (eram 10 antes da A, todos com a mesma causa: fornecedor escrito com erro e parecido com mais de uma empresa).
 - **Erros leves** (perguntar x escalar): 0.
-- **Limite estatístico (95%, regra de três):** com 0 erros graves, a taxa real poderia chegar a 3,0% entre os 100 casos em que o gabarito não manda enviar, e a 3,3% entre os 90 envios feitos.
+- **Limite estatístico (95%, regra de três):** com 0 erros graves, a taxa real poderia chegar a 3,0% entre os 100 casos em que o gabarito não manda enviar, e a 3,0% entre os 100 envios feitos.
 - **Cuidado:** os 200 não são uma amostra separada, porque foram consultados durante o desenvolvimento. Os números tendem a ser otimistas para os outros 7.800.
 
 ### Conferências sem gabarito (8.000 pedidos)
@@ -172,7 +172,7 @@ O gabarito só mede: nem a busca nem a decisão o leem. Fonte: [`docs/avaliacao.
 Fonte: [`docs/avaliacao.md`](docs/avaliacao.md), seção 4.
 
 - As duas ordens de precedência dão a mesma ação em todos os 8.000 pedidos (0 diferenças).
-- **Teste de estresse de permissão:** a área do solicitante foi trocada por cada uma das 8 áreas do cadastro, em 4.891 pedidos com pagamento único: 39.128 combinações. Houve 4.831 envios, exatamente os esperados por um critério escrito à parte, e **0 violações**.
+- **Teste de estresse de permissão:** a área do solicitante foi trocada por cada uma das 8 áreas do cadastro, em 5.179 pedidos com pagamento único: 41.432 combinações. Houve 5.119 envios, exatamente os esperados por um critério escrito à parte, e **0 violações**. Antes da A eram 4.891 pedidos, 39.128 combinações e 4.831 envios.
 - **Conferência das respostas:** 12 verificações (até 5 linhas, fornecedor, data e valor corretos no envio, a pergunta diz o que falta, a escalada avisa o financeiro, nenhuma sequência longa de dígitos), com 0 problemas.
 
 ### `predicoes.csv` (7.800 pedidos sem gabarito)
@@ -181,13 +181,15 @@ Contagens feitas no próprio arquivo.
 
 | ação | pedidos | % |
 |---|---|---|
-| enviar | 3.602 | 46,2% |
-| pedir_informacao | 2.237 | 28,7% |
+| enviar | 3.880 | 49,7% |
+| pedir_informacao | 1.959 | 25,1% |
 | escalar | 1.961 | 25,1% |
 
+Antes da alternativa A da D-021, eram 3.602 (46,2%), 2.237 (28,7%) e 1.961 (25,1%). Das 284 linhas que mudaram, 278 passaram de `pedir_informacao` para `enviar` (regra 2), 6 continuam `pedir_informacao` (regra 3) e nenhuma virou `escalar`. As 284 trazem na justificativa "Nome do fornecedor aproximado e confirmado por data e valor.", para conferência prioritária do financeiro.
+
 - **Escalonamentos (1.961):** 1.169 por falta de permissão, com o pagamento identificado (`protocolo` e `arquivo` preenchidos); 765 sem comprovante utilizável; 25 de solicitantes de Finanças fora da folha; 2 sem permissão para nenhum de vários pagamentos possíveis.
-- **Perguntas (2.237):** 1.262 por haver mais de um pagamento possível e 975 porque o pedido não identifica o pagamento.
-- **SHA-256:** `94fdb195e59d4ee8f1ff6124bf80e06645e8ba4f78d09052b95f1f93de5470e1`. O mesmo valor saiu em execuções repetidas e refazendo todo o pipeline a partir da base.
+- **Perguntas (1.959):** 984 por haver mais de um pagamento possível (3 delas por nome ainda ambíguo) e 975 porque o pedido não identifica o pagamento.
+- **SHA-256:** `f6be1dc0733aab91d09d66a400840c99652f5c19096f0353fe94877a1ef85fb0`. O mesmo valor saiu em duas gerações seguidas, a segunda refazendo todo o pipeline a partir da base. O valor de antes da A, `94fdb195e59d4ee8f1ff6124bf80e06645e8ba4f78d09052b95f1f93de5470e1`, está na tag `regra-conservadora`.
 
 Para conferir as contagens por ação:
 

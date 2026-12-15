@@ -207,7 +207,7 @@ Arquivo com layout, coluna ou trecho não reconhecido interrompe a execução co
 
 - As anomalias listadas são as que os scripts procuram; pode haver outras (por exemplo, valor ou data errados, mas plausíveis).
 - A recuperação de linhas quebradas é heurística. A quantidade é conferida pelos rodapés na leitura; a soma dos valores foi conferida pelo perfilador, só nos arquivos com rodapé de soma.
-- A separação entre "erro de grafia" e "outro nome" usa similaridade 85. É só descritiva: o limiar da busca é outro, definido à parte (85, com margem de 10 sobre o segundo nome e confirmação por data ou valor; D-004 e D-021).
+- A separação entre "erro de grafia" e "outro nome" usa similaridade 85. É só descritiva: o limiar da busca é outro, definido à parte (85, com margem de 10 sobre o segundo nome e confirmação por data ou valor; D-004 e D-021, que acrescenta um segundo caminho para o nome ainda ambíguo).
 - Um registro pode ter mais de um problema; os casos não podem ser somados entre linhas.
 
 ## 9. Pedidos
@@ -284,7 +284,7 @@ Casos contados nos 8.000 pedidos (`pedidos.parquet`). Os exemplos são de pedido
 
 | Código | O que é | Casos | Exemplo mascarado | Tratamento |
 | --- | --- | --- | --- | --- |
-| `fornecedor_nao_exato_no_cadastro` | Nome diferente da razão social do cadastro: 432 com grafia parecida, 46 sem o sufixo, 333 não reconhecidos | 811 | `PED-0039`: "…pagamento da `<FORNECEDOR>`, de 17 de junho, uns R$ 9,9 mil." | **Sinalizado.** O nome fica como escrito; a busca decide com as três condições (D-004, D-021) |
+| `fornecedor_nao_exato_no_cadastro` | Nome diferente da razão social do cadastro: 432 com grafia parecida, 46 sem o sufixo, 333 não reconhecidos | 811 | `PED-0039`: "…pagamento da `<FORNECEDOR>`, de 17 de junho, uns R$ 9,9 mil." | **Sinalizado.** O nome fica como escrito; a busca decide com as três condições (D-004) e, se o nome continua ambíguo, pelo segundo caminho da D-021 (data e valor) |
 | `data_sem_ano` | Dia ou mês escrito sem o ano | 3.976 | `PED-0040`: "…para a `<FORNECEDOR>`, feito em 23/03." | **Corrigido.** Ano inferido: a ocorrência mais recente que não passa da data do pedido (D-016) |
 | `valor_aproximado` | Valor com "uns", "cerca de" ou escrito em "mil" | 500 | `PED-0150`: "…paga em 1 de abril? Foi cerca de R$ 9,9 mil." | **Corrigido.** Vira faixa de meia unidade do último dígito; o valor exato fica nulo (D-019) |
 | `data_relativa` | "Ontem" (também "hoje" e "anteontem", que não aparecem) | 100 | `PED-1558`: "…pagamento da `<FORNECEDOR>` que saiu ontem." | **Corrigido.** Dia corrido anterior à data do pedido (D-017) |
