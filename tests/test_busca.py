@@ -252,15 +252,144 @@ def test_grafia_errada_sem_data_nem_valor_que_confirme_nao_e_aceita():
     assert "nome_sem_confirmacao" in r["flags"]
 
 
-def test_dois_nomes_parecidos_nunca_viram_unico():
-    da_zyxo = comprovante(cnpj=ZYXO_A, favorecido="ZYXO LOGISTICA LTDA")
+# ---------------------------------------------------------------- alternativa A (D-021)
+# Só o nome que a regra de sempre deixou ambíguo; aceita o único fornecedor do
+# cadastro com um único pagamento em que a data E o valor conferem.
 
-    r = buscar(pedido("ZYXO LOGISTIKA LTDA", dia=DIA, valor="1500.00"), da_zyxo)
+PEDIDO_ZYXO = ("ZYXO LOGISTIKA LTDA", DIA, "1500.00")  # parecido com os dois Zyxo
+
+
+def pedido_zyxo(**campos) -> dict:
+    nome, dia, valor = PEDIDO_ZYXO
+    return pedido(nome, dia=dia, valor=valor, **campos)
+
+
+def da_zyxo(protocolo="PAG-2026-000001", cnpj=ZYXO_A, **campos) -> dict:
+    nome = "ZYXO LOGISTICA LTDA" if cnpj == ZYXO_A else "ZYXO LOGISTICS LTDA"
+    return comprovante(protocolo, cnpj=cnpj, favorecido=nome, **campos)
+
+
+def buscar_sem_a(um_pedido: dict, *comprovantes: dict) -> dict:
+    """A regra de antes da A, para comparar."""
+    registros = list(comprovantes)
+    fornecedores = b.montar_fornecedores(CADASTROS, registros)
+    indice = b.indexar(b.agrupar_pagamentos(registros))
+    return b.buscar(um_pedido, fornecedores, indice, alternativa_a=False)
+
+
+def test_a_aceita_o_unico_nome_com_pagamento_de_data_e_valor():
+    r = buscar(pedido_zyxo(), da_zyxo())
+
+    assert r["resolucao_fornecedor"] == "aproximado"
+    assert r["fornecedor_cnpj"] == ZYXO_A
+    assert r["status_busca"] == "unico"
+    assert r["protocolo"] == "PAG-2026-000001"
+    assert b.FLAG_POR_DATA_E_VALOR in r["flags"]
+    assert "fornecedor_aproximado" in r["flags"]
+    assert "fornecedor_ambiguo" not in r["flags"]
+
+
+def test_a_recusa_se_dois_nomes_tem_pagamento_compativel():
+    da_outra = da_zyxo("PAG-2026-000002", cnpj=ZYXO_B)
+
+    r = buscar(pedido_zyxo(), da_zyxo(), da_outra)
 
     assert r["resolucao_fornecedor"] == "ambiguo"
     assert r["status_busca"] == "multiplos"
     assert r["protocolo"] is None
     assert "fornecedor_ambiguo" in r["flags"]
+    assert b.FLAG_POR_DATA_E_VALOR not in r["flags"]
+
+
+@pytest.mark.parametrize(
+    ("um_pedido", "da_zyxo_com", "status"),
+    [
+        # o dia confere e o valor contradiz: nenhum pagamento compatível
+        (pedido_zyxo(), {"valor": Decimal("1600.00")}, "nenhum"),
+        # só o dia no pedido: falta o valor para a A confirmar
+        (pedido(PEDIDO_ZYXO[0], dia=DIA), {}, "multiplos"),
+        # só o valor no pedido: falta a data
+        (pedido(PEDIDO_ZYXO[0], valor="1500.00"), {}, "multiplos"),
+        # o pagamento não tem valor: só a data confere
+        (pedido_zyxo(), {"valor": None}, "multiplos"),
+    ],
+)
+def test_a_recusa_sem_pagamento_com_data_e_valor_conferindo(
+    um_pedido, da_zyxo_com, status
+):
+    r = buscar(um_pedido, da_zyxo(**da_zyxo_com))
+
+    assert r["resolucao_fornecedor"] == "ambiguo"
+    assert r["status_busca"] == status
+    assert r["protocolo"] is None
+    assert b.FLAG_POR_DATA_E_VALOR not in r["flags"]
+
+
+def test_a_recusa_se_o_unico_nome_tem_dois_pagamentos_compativeis():
+    r = buscar(pedido_zyxo(), da_zyxo(), da_zyxo("PAG-2026-000002"))
+
+    assert r["resolucao_fornecedor"] == "ambiguo"
+    assert r["status_busca"] == "multiplos"
+    assert r["protocolo"] is None
+
+
+def test_a_recusa_se_um_nome_de_fora_tem_pagamento_igual():
+    de_fora = comprovante(
+        "PAG-2026-000002", cnpj="99999999000199", favorecido="ZYXO LOGISTIKA LTD"
+    )
+
+    r = buscar(pedido_zyxo(), da_zyxo(), de_fora)
+
+    assert r["resolucao_fornecedor"] == "ambiguo"
+    assert r["protocolo"] is None
+
+
+def test_a_nunca_aceita_nome_de_fora_do_cadastro():
+    de_fora = comprovante(
+        "PAG-2026-000002", cnpj="99999999000199", favorecido="ZYXO LOGISTIKA LTD"
+    )
+    outro_valor = da_zyxo(valor=Decimal("1600.00"))  # o do cadastro não confere
+
+    r = buscar(pedido_zyxo(), outro_valor, de_fora)
+
+    assert r["resolucao_fornecedor"] == "ambiguo"
+    assert r["fornecedor_cnpj"] is None
+    assert r["protocolo"] is None
+
+
+@pytest.mark.parametrize(
+    ("um_pedido", "tipo"),
+    [
+        (pedido("ALFA SERVICOS LTDA", dia=DIA, valor="1500.00"), "exato"),
+        (pedido("ALFA SERVICSO LTDA", dia=DIA), "aproximado"),
+        (pedido("ALFA SERVICSO LTDA", valor="999.00"), "nao_encontrado"),
+        (pedido("ZETA CONSULTORIA ME", dia=DIA, valor="1500.00"), "nao_encontrado"),
+    ],
+)
+def test_a_nao_muda_o_que_a_regra_de_sempre_ja_aceitava_ou_nao_achava(um_pedido, tipo):
+    r = buscar(um_pedido, comprovante())
+
+    assert r["resolucao_fornecedor"] == tipo
+    assert r == buscar_sem_a(um_pedido, comprovante())
+    assert b.FLAG_POR_DATA_E_VALOR not in r["flags"]
+
+
+def test_a_nao_se_aplica_a_pedido_de_folha_com_nome():
+    um_pedido = pedido("ALFA SERVICOS LTDA", dia=DIA, valor="1500.00")
+    um_pedido["menciona_folha"] = True
+
+    r = buscar(um_pedido, comprovante())
+
+    assert r["resolucao_fornecedor"] == "ambiguo"
+    assert r == buscar_sem_a(um_pedido, comprovante())
+
+
+def test_sem_a_o_mesmo_pedido_continua_ambiguo():
+    r = buscar_sem_a(pedido_zyxo(), da_zyxo())
+
+    assert r["resolucao_fornecedor"] == "ambiguo"
+    assert r["status_busca"] == "multiplos"
+    assert b.FLAG_POR_DATA_E_VALOR not in r["flags"]
 
 
 def test_segundo_nome_sem_margem_deixa_ambiguo():

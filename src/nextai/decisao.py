@@ -20,6 +20,7 @@ import pyarrow.parquet as pq
 from nextai import politica as regras
 from nextai.busca import (
     COLUNAS_DO_COMPROVANTE,
+    FLAG_POR_DATA_E_VALOR,
     Pagamento,
     agrupar_pagamentos,
     ler_parquet,
@@ -106,9 +107,12 @@ def decidir(caso: regras.Caso, centros: regras.Centros, ordem: str = "base"):
     """A primeira regra da ordem que se aplica decide. Nenhuma: escala."""
     for regra in ORDENS[ordem]:
         if veredito := regra(caso, centros):
-            return veredito
-    return regras.Veredito(
-        regras.ESCALAR, "regra_5", "Regra 5: situação não prevista; conferir."
+            return regras.com_nota_do_nome(veredito, caso)
+    return regras.com_nota_do_nome(
+        regras.Veredito(
+            regras.ESCALAR, "regra_5", "Regra 5: situação não prevista; conferir."
+        ),
+        caso,
     )
 
 
@@ -172,6 +176,7 @@ def montar_caso(
         status_busca=status,
         folha=bool(pedido["menciona_folha"]),
         fornecedor_ambiguo="fornecedor_ambiguo" in achado["flags"],
+        nome_aproximado_por_data_e_valor=FLAG_POR_DATA_E_VALOR in achado["flags"],
         so_inelegivel="so_candidato_inelegivel" in achado["flags"],
         centro=centro,
         centro_escrito=escrito if escrito in cadastros.centros else None,

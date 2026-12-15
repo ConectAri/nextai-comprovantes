@@ -137,3 +137,21 @@ def test_cadastro_traz_area_dona_e_restricao(tmp_path):
     assert isinstance(cadastros, Cadastros)
     assert cadastros.centros["CC-X-01"] == CentroDeCusto("Tech")
     assert cadastros.centros["CC-RH-02"].areas_restritas == {"RH", "Finanças"}
+
+
+# ---------------------------------------------------------------- nota do nome (D-021, A)
+
+
+def test_nota_do_nome_aproximado_vai_no_fim_e_mantem_o_prefixo_e_a_acao():
+    veredito = r.Veredito(r.ENVIAR, "regra_2", "Regra 2: pagamento único.")
+
+    sem_a = r.com_nota_do_nome(veredito, caso())
+    com_a = r.com_nota_do_nome(veredito, caso(nome_aproximado_por_data_e_valor=True))
+
+    assert sem_a is veredito
+    assert (
+        com_a.justificativa == f"Regra 2: pagamento único. {r.NOTA_DO_NOME_APROXIMADO}"
+    )
+    assert (com_a.acao, com_a.regra) == (veredito.acao, veredito.regra)
+    assert "aproximado" in r.NOTA_DO_NOME_APROXIMADO
+    assert "data e valor" in r.NOTA_DO_NOME_APROXIMADO

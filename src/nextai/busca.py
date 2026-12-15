@@ -14,7 +14,7 @@ import re
 import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -28,6 +28,8 @@ from nextai.cadastros import Cadastros, ler_cadastros
 LIMIAR_NOME = 85  # D-004
 MARGEM_NOME = 10  # sobre o segundo nome mais parecido (D-021)
 CENTRO_DA_FOLHA = "CC-RH-02"  # regra 1
+# Marca o pedido cujo nome ambíguo foi resolvido pela alternativa A da D-021.
+FLAG_POR_DATA_E_VALOR = "fornecedor_aproximado_por_data_e_valor"
 
 COLUNAS_DO_COMPROVANTE = (
     "protocolo",
@@ -185,6 +187,9 @@ class Fornecedores:
     nome_por_cnpj: dict[str, str]  # cadastro, com o nome já em forma de chave
     nomes_de_fora: frozenset[str]  # pagos sem estar no cadastro: só concorrem
     folha: tuple[str, ...]  # CNPJs cujo centro padrão é o da folha
+    # Cada nome pago fora do cadastro e seus CNPJs: só para contar pagamentos
+    # concorrentes na alternativa A.
+    cnpjs_de_fora: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def montar_fornecedores(
@@ -198,16 +203,22 @@ def montar_fornecedores(
     for r in comprovantes:
         if r["cnpj"] and r["cnpj"] not in nome_por_cnpj:
             de_fora[r["cnpj"]][chave_do_nome(r["favorecido"])] += 1
-    nomes_de_fora = {c.most_common(1)[0][0] for c in de_fora.values()}
+    nome_de_fora = {cnpj: c.most_common(1)[0][0] for cnpj, c in de_fora.items()}
+    nomes_de_fora = frozenset(set(nome_de_fora.values()) - set(cnpj_por_nome) - {""})
+    cnpjs_de_fora: defaultdict[str, list[str]] = defaultdict(list)
+    for cnpj, nome in nome_de_fora.items():
+        if nome in nomes_de_fora:
+            cnpjs_de_fora[nome].append(cnpj)
     return Fornecedores(
         cnpj_por_nome,
         nome_por_cnpj,
-        frozenset(nomes_de_fora - set(cnpj_por_nome) - {""}),
+        nomes_de_fora,
         tuple(
             cnpj
             for cnpj, centro in cadastros.centro_padrao_por_cnpj.items()
             if centro == CENTRO_DA_FOLHA
         ),
+        {nome: tuple(cnpjs) for nome, cnpjs in cnpjs_de_fora.items()},
     )
 
 
@@ -251,7 +262,7 @@ class Resolucao:
     flags: tuple[str, ...] = ()
 
 
-def resolver_fornecedor(
+def _resolver_pelo_nome(
     pedido: dict, fornecedores: Fornecedores, indice: Indice
 ) -> Resolucao:
     """Nome aproximado exige candidato único, margem e confirmação, os três juntos."""
@@ -291,11 +302,75 @@ def resolver_fornecedor(
     return Resolucao("aproximado", (cnpj,), nota)
 
 
+def _com_data_e_valor(pagamentos: Iterable[Pagamento], pedido: dict) -> list[Pagamento]:
+    """Os pagamentos em que a data e o valor, os dois, conferem com o pedido."""
+    return [p for p in pagamentos if _data_bate(p, pedido) and _valor_bate(p, pedido)]
+
+
+def _aceitar_por_data_e_valor(
+    pedido: dict, fornecedores: Fornecedores, indice: Indice
+) -> Resolucao | None:
+    """Alternativa A da D-021, só para o nome que a regra de sempre deixou ambíguo.
+
+    Entre os nomes com similaridade de 85 ou mais, aceita se exatamente um tem
+    pagamento com data E valor compatíveis, se ele está no cadastro e se tem um único
+    pagamento assim. Um nome pago fora do cadastro também conta como concorrente se
+    tem um pagamento assim, mas nunca é aceito.
+    """
+    nome = chave_do_nome(pedido["fornecedor_mencionado"])
+    universo = [*fornecedores.cnpj_por_nome, *fornecedores.nomes_de_fora]
+    com_pagamento = []
+    for outro, nota, _ in process.extract(
+        nome, universo, scorer=fuzz.ratio, limit=None
+    ):
+        if nota < LIMIAR_NOME:
+            continue
+        cnpj = fornecedores.cnpj_por_nome.get(outro)  # None: nome de fora
+        donos = (cnpj,) if cnpj else fornecedores.cnpjs_de_fora.get(outro, ())
+        pagamentos = _com_data_e_valor(
+            (p for dono in donos for p in indice.do_fornecedor(dono, outro)), pedido
+        )
+        if pagamentos:
+            com_pagamento.append((cnpj, nota, pagamentos))
+    if len(com_pagamento) != 1:
+        return None
+    cnpj, nota, pagamentos = com_pagamento[0]
+    if cnpj is None or len(pagamentos) != 1:
+        return None
+    return Resolucao("aproximado", (cnpj,), nota, (FLAG_POR_DATA_E_VALOR,))
+
+
+def resolver_fornecedor(
+    pedido: dict,
+    fornecedores: Fornecedores,
+    indice: Indice,
+    *,
+    alternativa_a: bool = True,
+) -> Resolucao:
+    """A regra do nome (D-004, D-021); se ela deixar o nome ambíguo, tenta a A.
+
+    A resolução que a regra de sempre não deixa ambígua nunca muda. `alternativa_a`
+    falso reproduz a regra de antes da A, para medir (scripts/medir_nome_ambiguo.py).
+    """
+    resolucao = _resolver_pelo_nome(pedido, fornecedores, indice)
+    if alternativa_a and resolucao.tipo == "ambiguo" and not pedido["menciona_folha"]:
+        return _aceitar_por_data_e_valor(pedido, fornecedores, indice) or resolucao
+    return resolucao
+
+
 # ------------------------------------------------------------------ busca
 
 
-def buscar(pedido: dict, fornecedores: Fornecedores, indice: Indice) -> dict:
-    resolucao = resolver_fornecedor(pedido, fornecedores, indice)
+def buscar(
+    pedido: dict,
+    fornecedores: Fornecedores,
+    indice: Indice,
+    *,
+    alternativa_a: bool = True,
+) -> dict:
+    resolucao = resolver_fornecedor(
+        pedido, fornecedores, indice, alternativa_a=alternativa_a
+    )
     flags = list(resolucao.flags)
     candidatos: list[Pagamento] = []
     escolhido = None

@@ -6,13 +6,14 @@ A regra 4 (dados bancários) está em `mascaramento.py`.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from nextai.cadastros import Cadastros, CentroDeCusto
 
 ENVIAR, PEDIR, ESCALAR = "enviar", "pedir_informacao", "escalar"
 
 CENTRO_DA_FOLHA = "CC-RH-02"  # regra 1
+NOTA_DO_NOME_APROXIMADO = "Nome do fornecedor aproximado e confirmado por data e valor."
 AREAS_DA_FOLHA = frozenset({"RH", "Finanças"})
 AREA_DO_FINANCEIRO = "Finanças"  # só é solicitante na folha (D-025)
 # Marcas do parser de um CNPJ que não veio escrito corretamente (D-011).
@@ -49,6 +50,7 @@ class Caso:
     centros_candidatos: tuple[str | None, ...] = ()
     centro_do_fornecedor: str | None = None  # padrão do fornecedor identificado
     falta: str | None = None  # o que o pedido ainda não disse
+    nome_aproximado_por_data_e_valor: bool = False  # D-021, alternativa A
 
 
 Centros = dict[str, CentroDeCusto]
@@ -109,6 +111,17 @@ def centro_do_pagamento(
     if any(padrao.get(cnpj) == CENTRO_DA_FOLHA for cnpj in donos):
         return CENTRO_DA_FOLHA
     return centro
+
+
+def com_nota_do_nome(veredito: Veredito, caso: Caso) -> Veredito:
+    """Diz na justificativa que o nome do pedido foi aproximado (D-021, A).
+
+    Só acrescenta no fim: o prefixo "Regra N:" e a ação não mudam.
+    """
+    if not caso.nome_aproximado_por_data_e_valor:
+        return veredito
+    nota = f"{veredito.justificativa} {NOTA_DO_NOME_APROXIMADO}"
+    return replace(veredito, justificativa=nota)
 
 
 def _negar(area: str | None, centro: str | None, centros: Centros) -> Veredito:

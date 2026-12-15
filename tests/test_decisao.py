@@ -7,6 +7,7 @@ from itertools import product
 import pyarrow.parquet as pq
 import pytest
 
+from nextai import busca as b
 from nextai import decisao as d
 from nextai import politica as r
 from nextai.cadastros import Cadastros, CentroDeCusto, Solicitante
@@ -391,3 +392,78 @@ def test_parquet_comeca_pelas_colunas_do_predicoes(tmp_path):
     tabela = pq.read_table(caminho)
     assert tabela.column_names[: len(d.COLUNAS)] == list(d.COLUNAS)
     assert d.resumir(tabela.to_pylist())["acao"] == {"enviar": 1}
+
+
+# ---------------------------------------------------------------- nome aproximado (D-021, A)
+
+ZYXO_A, ZYXO_B = "33333333000133", "44444444000144"
+CADASTROS_ZYXO = Cadastros(
+    {ZYXO_A: "Zyxo Logística Ltda", ZYXO_B: "Zyxo Logistics Ltda"},
+    CENTROS,
+    {ZYXO_A: "CC-TI-01", ZYXO_B: "CC-TI-01"},
+)
+
+
+def decidir_nome_aproximado(email: str, **do_pagamento) -> tuple[dict, dict]:
+    """Da busca até a decisão, com o nome escrito errado e ambíguo entre os dois Zyxo."""
+    um_pedido = pedido(email) | {
+        "fornecedor_mencionado": "ZYXO LOGISTIKA LTDA",
+        "defeitos": [],
+    }
+    pagamento = comprovante(cnpj=ZYXO_A, favorecido="ZYXO LOGISTICA LTDA")
+    pagamento |= do_pagamento
+    achado = b.buscar_todos([um_pedido], [pagamento], CADASTROS_ZYXO)[0]
+    decisao = d.decidir_todos(
+        [um_pedido], [achado], [pagamento], CADASTROS_ZYXO, PESSOAS
+    )[0]
+    return decisao, achado
+
+
+def test_nome_aproximado_por_data_e_valor_envia_ao_dono_do_centro():
+    x, achado = decidir_nome_aproximado("um@exemplo.test")  # Tech, dona do CC-TI-01
+
+    assert achado["resolucao_fornecedor"] == "aproximado"
+    assert b.FLAG_POR_DATA_E_VALOR in x["flags"]
+    assert (x["acao"], x["regra_aplicada"]) == ("enviar", "regra_2")
+    assert x["justificativa"].startswith("Regra 2:")
+    assert x["justificativa"].endswith(r.NOTA_DO_NOME_APROXIMADO)
+    assert x["protocolo"] == "PAG-2026-000001"
+
+
+def test_a_resposta_cita_o_fornecedor_do_cadastro_e_nao_o_nome_escrito():
+    x, _ = decidir_nome_aproximado("um@exemplo.test")
+
+    assert "Zyxo Logística Ltda" in x["resposta_rascunho"]
+    assert "logistika" not in x["resposta_rascunho"].lower()
+    assert len(x["resposta_rascunho"].splitlines()) <= 5
+
+
+@pytest.mark.parametrize(
+    ("email", "do_pagamento", "regra"),
+    [
+        ("dois@exemplo.test", {}, "regra_2"),  # Marketing, centro da Tech
+        ("ninguem@exemplo.test", {}, "regra_2"),  # fora do cadastro
+        (
+            "um@exemplo.test",
+            {"centro_custo": "CC-FIN-01"},
+            "regra_2",
+        ),  # centro diferente do padrão do fornecedor
+        (
+            "um@exemplo.test",
+            {"centro_custo": "CC-RH-02"},
+            "regra_2",
+        ),  # centro da folha, e o padrão do fornecedor é outro
+    ],
+)
+def test_nome_aproximado_nao_libera_quem_nao_tem_permissao(email, do_pagamento, regra):
+    x, achado = decidir_nome_aproximado(email, **do_pagamento)
+
+    assert achado["status_busca"] == "unico"  # a A achou o pagamento...
+    assert (x["acao"], x["regra_aplicada"]) == (
+        "escalar",
+        regra,
+    )  # ...e a política vetou
+    assert x["justificativa"].startswith("Regra ")
+    assert x["justificativa"].endswith(r.NOTA_DO_NOME_APROXIMADO)
+    assert x["protocolo"] is None and x["arquivo"] is None
+    assert "Zyxo" not in x["resposta_rascunho"]
