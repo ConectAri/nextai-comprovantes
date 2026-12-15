@@ -320,3 +320,44 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - A frase sobre a principal fonte de divergência com o gabarito oculto (D-021) é uma hipótese do autor, por analogia com o treino; não foi medida nos 7.800.
 - Os exemplos de resposta do relatório são sintéticos, gerados pelo código com valores inventados.
 - A apresentação é presencial e fica fora do repositório; o relatório não a descreve nem estima horas.
+
+---
+
+## 2026-12-15. Sessão 13 (Etapa 4, parte 4: script que remede a D-021). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Fazer só a pendência 2 da D-021: criar um script versionado que reproduza por comando (a) os pedidos sem gabarito com nome ambíguo (289; 271 com um só pagamento compatível), (b) os que as alternativas A (284) e B (110) resolveriam e (c) o teste de risco da sessão 5 (1.563 pedidos com vizinho de similaridade 85 ou mais e 0 escolhas erradas em A e em B). A escolha da D-021 fica para depois.
+- Usar as definições da D-021 e da sessão 5, não a memória; se houver ambiguidade, declarar a leitura adotada e parar; se os números diferirem, não corrigir nenhum documento, mostrar a diferença e parar.
+- Depois da diferença achada: reescrever o teste de risco com a leitura do script original, em uma única tentativa, rodando as duas leituras e registrando as duas; dizer de onde vem a leitura; só afirmar "reproduz" se os números esperados saírem iguais.
+
+**Produzido:** `scripts/medir_nome_ambiguo.py` (só agregados na saída), `tests/test_medir_nome_ambiguo.py` (16 testes com dados inventados), o comando C13 e a linha correspondente na seção 7 do `docs/RELATORIO_TECNICO.md`, e a atualização das contagens (testes 274 para 290, sessões 12 para 13) no relatório e no `README.md`, que também lista o script.
+
+**Erro da IA achado e corrigido na sessão:**
+- Primeira versão do teste de risco: li "pagamento único" como `status_busca == "unico"` e "data" como dia exato. Deu 2.071 pedidos e 1.561 com vizinho, contra 2.073 e 1.563 da D-021. Nenhum documento foi alterado e a diferença foi mostrada ao autor antes de qualquer ajuste.
+- A primeira versão imprimia uma linha extra, "a regra atual aceitaria 14 pagamentos errados", com rótulo errado: eram 14 casos em que o fornecedor vizinho seria aceito como nome aproximado, não pagamentos escolhidos. Foi trocada por uma medição da busca inteira (campo informativo "erros regra atual"): 0 nas duas leituras.
+
+**De onde vem a leitura nova:** do script de medição da sessão 5 (`alternativas.py`), que ficou no diretório temporário da sessão e nunca foi versionado; o comando que o criou está no histórico da sessão 5. Antes da reescrita, rodei esse script sem alterá-lo e ele deu os números da D-021 (284, 110, 2.073, 1.563, 0 e 0). A leitura: nome exato do cadastro, pedido não de folha com data e valor, e o fornecedor tem exatamente um pagamento com data e valor compatíveis. Na alternativa A, o fornecedor aceito também precisa ter um único pagamento assim; na B, o mais parecido precisa ter 85 ou mais, margem de 10 e um único pagamento. Pagamentos de nomes pagos fora do cadastro não contam.
+
+**As duas leituras do teste de risco (pedidos sem gabarito, A e B com a mesma definição nas duas):**
+
+| Leitura | Pedidos testados | Com vizinho de 85 ou mais | Pagamentos errados por A | por B | Regra atual (informativo) |
+|---|---|---|---|---|---|
+| Anterior: `status_busca == "unico"` e dia exato com valor | 2.071 | 1.561 | 0 | 0 | 0 |
+| Nova: um único pagamento com data e valor (a da D-021) | 2.073 | 1.563 | 0 | 0 | 0 |
+
+**Conferido:**
+- Com a leitura nova, os oito valores esperados saíram iguais (289, 271, 284, 110, 2.073, 1.563, 0 e 0), então o comando C13 diz "reproduz". Uma única tentativa foi feita com a leitura nova nos dados reais; o teste sintético foi escrito e passado antes dela.
+- `pytest -q`: 290 testes (16 novos); `ruff check .` limpo e `ruff format --check .` sem arquivos a reformatar; SHA-256 do `predicoes.csv` inalterado (`94fdb195e59d4ee8f1ff6124bf80e06645e8ba4f78d09052b95f1f93de5470e1`); nenhum arquivo de `src/` alterado; verificador de links relativos e âncoras sem nenhum quebrado.
+- A saída do script e os testes não contêm nome de fornecedor, id de pedido, e-mail nem CNPJ; do treino só são lidos os ids.
+
+**Mudanças em regras, limiares, textos ou código do pipeline:** nenhuma. A D-021 segue como "Hipótese", à espera da escolha entre a regra atual, A e B; nenhum texto dela foi alterado.
+
+**Aceito:** o script versionado, o teste sintético (16 testes) e o comando C13; a decisão de parar e mostrar a diferença em vez de ajustar documento ou número; a conferência do script original da sessão 5 antes de reescrever; a medição das duas leituras do teste de risco, com 0 pagamentos errados em ambas.
+
+**Rejeitado ou revisado manualmente:** a primeira leitura do teste de risco (status único e dia exato) não reproduzia a D-021 e foi trocada pela leitura do script original, com quatro condições que impus no chat: uma única nova tentativa, medir e registrar as duas leituras, dizer de onde vem a leitura e não forçar o número antigo se não batesse. Li o script e o teste inteiros e conferi no repositório que a saída só tem contagens, que não há número residual antigo nos documentos novos e que os CNPJs dos testes são inventados. Não executei o script no chat (o ambiente do chat não tem as bibliotecas do projeto); a execução do comando C13 fica com a autora antes do commit.
+
+**Riscos e limites:**
+- O 0 em 1.563 não prova risco zero: o teste usa o nome certo do fornecedor, não um nome com erro, e só vale para esta base.
+- A leitura nova é a do script original da sessão 5, que não estava versionado; a anterior, mais próxima da redação da D-021, fica impressa só para comparação. As duas dão 0 erros, mas diferem em quais pedidos entram.
+- O comando C13 precisa do pipeline já rodado e da base em `data/raw/`.
+- Esta sessão não decide a D-021: apenas torna reproduzíveis os números que a sustentam.
