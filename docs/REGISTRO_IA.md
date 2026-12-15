@@ -205,3 +205,25 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - `arquivo` preenchido em escaladas: só a coluna `acao` autoriza envio.
 - Não há gabarito para os 7.800: a validação confere forma e segurança, não se a ação está certa.
 
+---
+
+## 2026-12-15. Sessão 9 (Etapa 4, parte 1: documentação do repositório). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Escrever o `README.md` e o `docs/ARQUITETURA.md`, revisar o `docs/qualidade_dados.md` e deixar em branco, com a marca, os campos das sessões 2, 3 e 4 do registro.
+- Sem alterar regra, limiar, texto de resposta nem código do pipeline; parar e avisar se o código contradisser a documentação.
+
+**Produzido:** `README.md`, `docs/ARQUITETURA.md`, a versão v3 de `docs/qualidade_dados.md` (coluna "Tratamento" no lugar de "Proposta", códigos de segurança e defeitos dos pedidos descritos, trecho do limiar atualizado) e esta entrada.
+
+**Conferido:** execução numa cópia limpa do repositório, com ambiente novo e a base ligada por link: instalação, pipeline completo, `pytest` (274 testes, também sem a base) e `ruff`; o `predicoes.csv` saiu com o mesmo SHA-256 do arquivo versionado, em cerca de 2 minutos.
+
+**Mudanças em regras, limiares, textos ou código:** nenhuma.
+
+**Aceito:** (a preencher após a revisão)
+
+**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+
+**Riscos e limites:**
+- A lista dos 8 itens do case não estava no repositório nem na conversa: a tabela de entregas do README foi montada a partir do `CLAUDE.md` e dos arquivos que existem.
+- A coluna "Tratamento" descreve o que o código faz hoje; ela foi conferida lendo o código, não por um teste automático.
+- Python 3.11 não foi executado.
