@@ -227,3 +227,37 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - A lista dos 8 itens do case não estava no repositório nem na conversa: a tabela de entregas do README foi montada a partir do `CLAUDE.md` e dos arquivos que existem.
 - A coluna "Tratamento" descreve o que o código faz hoje; ela foi conferida lendo o código, não por um teste automático.
 - Python 3.11 não foi executado.
+
+---
+
+## 2026-12-15. Sessão 10 (Etapa 4, parte 2: estimativa de custo e correções da revisão). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Criar `docs/CUSTO.md` (gasto no exercício, projeção para produção como hipótese, otimização e limites); no `README.md`, a tabela "Os 8 itens do case" e o endereço do repositório; na `docs/ARQUITETURA.md`, a seção 3.6 e a tabela "Parser → teste".
+- Rodar `ruff format --check`, fazer uma revisão de segurança só com agregados e executar tudo de novo numa cópia limpa. Sem alterar regra, limiar, texto de resposta nem código do pipeline; parar e avisar se o código contradisser a documentação.
+- Depois da revisão: acrescentar `*.parquet` ao `.gitignore`, citá-lo no README e confirmar com `git check-ignore -v`.
+
+**Produzido:** `docs/CUSTO.md`, ajustes no `README.md` e no `docs/ARQUITETURA.md`, a linha `*.parquet` no `.gitignore` e esta entrada.
+
+**Conferido:**
+- `ruff format --check .`: sem arquivos a reformatar (o código não foi reformatado); `ruff check .` limpo; `pytest -q`: 274 testes.
+- Revisão de segurança, só com contagens, nos arquivos versionáveis e nas 23 versões do histórico: nenhum nome, e-mail, id do Slack, CNPJ ou conta do cadastro; nenhum segredo; e-mails só sintéticos; a única sequência longa em hexadecimal é o SHA-256 do `predicoes.csv`, citado no README. Nada de `data/`, `.env`, `.venv/`, `*.zip` ou `*.parquet` está rastreado, e o `predicoes.csv` não está ignorado.
+- Execução numa cópia limpa fora do repositório, com ambiente novo e a base ligada por link: instalação, pipeline completo, `pytest` (274, também sem a base) e `ruff`; o `predicoes.csv` gerado é idêntico, byte a byte, ao versionado (mesmo SHA-256). A cópia foi apagada depois.
+- 187 links relativos entre os documentos, sem nenhum quebrado; os 21 testes citados na arquitetura existem, nos arquivos indicados.
+- `git check-ignore -v` depois da mudança no `.gitignore`: parquets fora de `data/` são ignorados pela regra `*.parquet`; os de `data/processed/` continuam ignorados por `data/`; o `predicoes.csv` não é ignorado e segue rastreado.
+
+**Mudanças em regras, limiares, textos ou código:** nenhuma.
+
+**Mudança de configuração (não é regra nem código):** a linha `*.parquet` foi acrescentada ao `.gitignore`, ao lado de `data/` e `*.zip`. Motivo: a revisão de segurança mostrou que um parquet fora de `data/` não seria ignorado, e os parquets do pipeline guardam dados da base. Para reverter, apagar a linha. Nenhum arquivo rastreado muda de estado: nenhum parquet estava rastreado.
+
+**Erro encontrado e corrigido na documentação:** a seção 3.1 da arquitetura dizia que a área escrita no pedido "nem é lida". O código a lê, guarda como `area_declarada` e marca a divergência com o cadastro, mas nunca a usa como permissão. O texto foi corrigido.
+
+**Aceito:** (a preencher após a revisão)
+
+**Rejeitado ou revisado manualmente:** (a preencher após a revisão)
+
+**Riscos e limites:**
+- O valor da assinatura vem do autor e não foi conferido em tabela de preços. Não há valor de API: nada foi gasto nem medido.
+- Nada foi medido em produção; a revisão humana dos rascunhos não está custeada.
+- A tabela "Parser → teste" lista só os testes que existem: os testes do Excel usam um só conjunto de nomes de coluna.
+- A revisão de segurança procura padrões e o que está no cadastro; ela não prova a ausência de qualquer dado sensível.
