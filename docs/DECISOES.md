@@ -38,7 +38,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Por que as três:** o perfilamento achou fornecedores diferentes (CNPJ diferente) com nomes de até 93 de similaridade (ver `qualidade_dados.md`, seção 5). Um limiar de similaridade sozinho não separa erro de grafia de outra empresa.
 - **Validação:** medir nos 200 do gabarito; o limiar e a margem serão justificados pelos dados, sem ajustar caso a caso.
 - **Como reverter:** as três condições ficam na busca do comprovante; retirar uma é uma mudança localizada, mas aumenta o risco de envio indevido.
-- **Status:** Hipótese. Implementada em `src/nextai/busca.py`; limiar, margem e resultado em D-021.
+- **Status:** Adotada. As três condições estão em vigor em `src/nextai/busca.py` e foram medidas no gabarito (0 erros graves); limiar, margem, resultado e a escolha pendente em D-021.
 
 ## D-005. Ordem de precedência das regras
 
@@ -107,7 +107,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Alcance:** em 1.437 o CNPJ está escrito corretamente e é do cadastro; em 10, só depois de corrigir espaço ou letra O; 32 não têm CNPJ utilizável; 15 são de fornecedor fora do cadastro.
 - **CNPJ corrigido (definido na 3.2):** por enquanto **não** conta como exato (espaço, letra O, incompleto ou formato diferente). Nos 8.000 pedidos, nenhuma escalada se deve a centro em dúvida, então a escolha não muda o resultado hoje.
 - **Como reverter:** trocar o tratamento na regra 2 para `escalar` sempre.
-- **Status:** Hipótese.
+- **Status:** Adotada (hipótese a validar: nenhuma escalada dos 8.000 pedidos se deve a centro em dúvida, então os dados não exercitam esta escolha).
 
 ## D-012. Fornecedor fora do cadastro e registro sem centro de custo
 
@@ -125,7 +125,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Escolha:** (b). O registro é inválido e não pode ser enviado.
 - **Justificativa:** um comprovante de pagamento deveria ter valor positivo; se for estorno, cabe ao financeiro avaliar.
 - **Como reverter:** retirar a condição de valor da elegibilidade do registro.
-- **Status:** Hipótese.
+- **Status:** Adotada (hipótese a validar com o financeiro: o dicionário não diz se os valores negativos ou zero são estornos válidos).
 
 ## D-014. Dados incompletos: o que não é enviado
 
@@ -166,7 +166,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Justificativa:** em São Paulo, os horários do Slack caem no mesmo expediente (8h a 17h) do CSV e do e-mail; em UTC, não.
 - **Limite:** não foi possível validar "dia corrido" contra os comprovantes: eles vão até outubro de 2026 e os pedidos são de novembro. Há 17 pedidos com "ontem" feitos numa segunda-feira (sem contar o treino).
 - **Como reverter:** `DIAS_ATRAS` em `extracao.py` e `FUSO` em `pedidos/comum.py`.
-- **Status:** Hipótese.
+- **Status:** Adotada (hipótese não validada: "dia corrido" não pôde ser conferido contra os comprovantes, que vão até outubro de 2026).
 
 ## D-018. Mês citado vira período, e é o mês do pagamento
 
@@ -227,7 +227,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Medido:** 5 pedidos sem gabarito deixam de ser `unico`. Nas listas de vários pagamentos do gabarito, a conferência cai de 20 para 16 de 25, porque o gabarito não lista pagamentos sem data; a ação esperada não muda (perguntar).
 - **Limite:** em pedido só com o valor, um pagamento sem valor do mesmo fornecedor é ignorado. Contá-lo tiraria o `unico` de cerca de 900 pedidos.
 - **Como reverter:** função `compativel`, em `src/nextai/busca.py`.
-- **Status:** Hipótese.
+- **Status:** Adotada (hipótese a validar: o gabarito não lista pagamentos sem data, e a ação esperada não muda nas listas do gabarito).
 
 ## D-023. Data no futuro conta como data ausente
 
