@@ -97,6 +97,7 @@ Os testes usam só dados sintéticos criados no próprio teste. Eles rodam sem a
 | Avaliação: matriz de confusão, classes de erro e limites | [`docs/avaliacao.md`](docs/avaliacao.md) |
 | Arquitetura, alternativas descartadas e pontos de intervenção humana | [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) |
 | Estimativa de custo: gasto no exercício, projeção para produção e otimização | [`docs/CUSTO.md`](docs/CUSTO.md) |
+| Visão geral para a avaliação: um resumo por critério, com a prova de cada afirmação | [`docs/RELATORIO_TECNICO.md`](docs/RELATORIO_TECNICO.md) |
 | Registro de uso de IA | [`docs/REGISTRO_IA.md`](docs/REGISTRO_IA.md) |
 
 ### Os 8 itens do case
@@ -220,6 +221,7 @@ Não há gabarito para esses 7.800 pedidos: os números acima mostram a distribu
 ├── docs/
 │   ├── ARQUITETURA.md
 │   ├── CUSTO.md               # estimativa de custo
+│   ├── RELATORIO_TECNICO.md   # visão geral para a avaliação, por critério
 │   ├── DECISOES.md
 │   ├── qualidade_dados.md
 │   ├── avaliacao.md
