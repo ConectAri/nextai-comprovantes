@@ -1,35 +1,44 @@
-"""Reproduz as medições da D-021 (nome aproximado) nos pedidos sem gabarito.
+"""Remede a D-021 (nome aproximado) nos pedidos sem gabarito.
 
 Uso: PYTHONPATH=src python scripts/medir_nome_ambiguo.py [--base DIR] [--dados DIR]
 
-Mede (a) o nome ambíguo na regra atual, (b) quantos pedidos as alternativas A e B
-da D-021 resolveriam e (c) o teste de risco, este nas duas leituras abaixo. Só lê
-o cadastro, os parquets de `data/processed` (rode o pipeline antes) e os ids do
-treino; não grava nada e imprime só contagens: nenhum nome, id de pedido, e-mail
-ou CNPJ. Sai com código 1 se alguma contagem diferir da D-021 e não altera nenhum
+Desde a adoção da alternativa A, a busca real (`nextai.busca`) já aplica a A como
+segundo caminho. O script mede (a) o nome ambíguo na regra de antes da A, (b) quantos
+pedidos a A e a B resolveriam e (c) o teste de risco, este nas duas leituras abaixo.
+Só lê o cadastro, os parquets de `data/processed` (rode o pipeline antes) e os ids do
+treino; não grava nada e imprime só contagens: nenhum nome, id de pedido, e-mail ou
+CNPJ. Sai com código 1 se alguma contagem diferir do esperado e não altera nenhum
 documento.
+
+Três fontes de medida, para uma conferir a outra:
+
+- A busca real, com a A (`buscar`), e sem ela (`buscar(..., alternativa_a=False)`,
+  a regra de antes). A busca real é a medida de "pagamentos errados escolhidos".
+- A reimplementação da A e da B neste arquivo (`alternativa_a`, `alternativa_b`),
+  que existe para a B (não adotada) e para conferir a A da busca real.
 
 Definições (a D-021 não detalha todos os pontos):
 
 - Pedidos sem gabarito: todos os que não estão no treino. Do treino só vêm os ids.
-- (a) Nome ambíguo: a busca atual resolve o fornecedor como "ambiguo". "Um só
+- (a) Nome ambíguo: a regra de antes da A resolve o fornecedor como "ambiguo". "Um só
   pagamento compatível": `n_candidatos == 1`.
 - "Pagamento com data e valor compatíveis": a data cai na faixa de datas do pedido
-  e o valor, na faixa de valores; os dois conferem (a busca atual aceita um só).
-  Só contam pagamentos de fornecedores do cadastro: um nome pago fora dele concorre
-  na similaridade, mas nunca é aceito nem tem pagamento contado.
+  e o valor, na faixa de valores; os dois conferem (a busca aceita um só).
 - Alternativa A: entre os nomes com similaridade 85 ou mais, aceita quando só um
-  tem pagamento com data e valor compatíveis e esse fornecedor tem um único
-  pagamento assim (senão o pedido ainda teria vários candidatos).
-- Alternativa B: aceita o nome mais parecido se tem 85 ou mais, tem 10 pontos ou
-  mais sobre o segundo e tem um único pagamento com data e valor compatíveis.
-- (b) "Resolveria": o pedido (não de folha) é ambíguo na regra atual e a alternativa
+  tem pagamento com data e valor compatíveis, esse fornecedor está no cadastro e
+  tem um único pagamento assim. Um nome pago fora do cadastro conta como concorrente
+  se tem um pagamento assim, mas nunca é aceito.
+- Alternativa B (não adotada): aceita o nome mais parecido se tem 85 ou mais, tem 10
+  pontos ou mais sobre o segundo, está no cadastro e tem um único pagamento com data
+  e valor compatíveis.
+- (b) "Resolveria": o pedido (não de folha) é ambíguo na regra de antes e a alternativa
   aceita um fornecedor.
 - (c) Teste de risco: retira-se o fornecedor certo do universo de nomes. Como ele
-  saiu, qualquer pagamento aceito é errado. "Vizinho" é um nome com 85 ou mais de
-  similaridade que sobra. Conta-se quantas vezes A, B e a regra atual (a busca
-  inteira, só informativo) escolheriam um pagamento. Duas leituras de quais são os
-  pedidos testados ("nome exato, data, valor e pagamento único", da D-021):
+  saiu, qualquer pagamento escolhido é errado. "Vizinho" é um nome com 85 ou mais de
+  similaridade que sobra. Conta-se quantas vezes escolheriam um pagamento: a busca
+  real (com a A), a A e a B reimplementadas, e a regra de antes (só informativo).
+  Duas leituras de quais são os pedidos testados ("nome exato, data, valor e
+  pagamento único", da D-021):
   - nova: nome exato do cadastro, pedido não de folha com data e valor, e o
     fornecedor tem exatamente um pagamento com data e valor compatíveis. É a leitura
     do script de medição da sessão 5 (`alternativas.py`), que ficou no diretório
@@ -38,7 +47,7 @@ Definições (a D-021 não detalha todos os pontos):
     (284, 110, 2.073, 1.563, 0 e 0). Esta é a versão versionada e testada dele.
   - anterior: nome exato com `status_busca == "unico"` e pedido de dia exato com
     valor. É a minha primeira leitura, a mais próxima da redação da D-021; fica só
-    para comparação. A e B usam a mesma definição nas duas leituras.
+    para comparação.
 """
 
 from __future__ import annotations
@@ -55,6 +64,7 @@ from rapidfuzz import fuzz, process
 from nextai.busca import (
     COLUNAS_DO_COMPROVANTE,
     COLUNAS_DO_PEDIDO,
+    FLAG_POR_DATA_E_VALOR,
     LIMIAR_NOME,
     MARGEM_NOME,
     Fornecedores,
@@ -70,28 +80,42 @@ from nextai.busca import (
 from nextai.cadastros import Cadastros, ler_cadastros
 from nextai.predicoes import ids_do_gabarito
 
-# Números da D-021, em docs/DECISOES.md, que a medição deve reproduzir.
+# Números da D-021, em docs/DECISOES.md, que a medição deve reproduzir. Os "erros da
+# busca real" são a trava da adoção da A: precisam ser 0 nas duas leituras.
 ESPERADO = {
     "ambiguos": 289,
     "ambiguos_um_pagamento": 271,
     "resolvidos_a": 284,
+    "resolvidos_a_busca": 284,
     "resolvidos_b": 110,
     "risco_nova_pedidos": 2073,
     "risco_nova_com_vizinho": 1563,
     "risco_nova_erros_a": 0,
     "risco_nova_erros_b": 0,
+    "risco_nova_erros_busca": 0,
+    "risco_anterior_erros_busca": 0,
 }
 ROTULOS = {
-    "ambiguos": "(a) nome ambíguo, regra atual",
+    "ambiguos": "(a) nome ambíguo, regra de antes da A",
     "ambiguos_um_pagamento": "(a) deles, com um só pagamento compatível",
-    "resolvidos_a": "(b) resolvidos pela alternativa A",
-    "resolvidos_b": "(b) resolvidos pela alternativa B",
+    "resolvidos_a": "(b) resolvidos pela A (reimplementação do script)",
+    "resolvidos_a_busca": "(b) resolvidos pela A (busca real)",
+    "resolvidos_b": "(b) resolvidos pela B (reimplementação do script)",
     "risco_nova_pedidos": "(c) risco, leitura nova: pedidos testados",
     "risco_nova_com_vizinho": "(c) risco, leitura nova: com vizinho de 85 ou mais",
-    "risco_nova_erros_a": "(c) risco, leitura nova: pagamentos errados por A",
-    "risco_nova_erros_b": "(c) risco, leitura nova: pagamentos errados por B",
+    "risco_nova_erros_a": "(c) risco, leitura nova: pagamentos errados pela A",
+    "risco_nova_erros_b": "(c) risco, leitura nova: pagamentos errados pela B",
+    "risco_nova_erros_busca": "(c) risco, leitura nova: errados pela busca real",
+    "risco_anterior_erros_busca": "(c) risco, leitura anterior: errados pela busca real",
 }
-MEDIDAS_DO_RISCO = ("pedidos", "com_vizinho", "erros_a", "erros_b", "erros_atual")
+MEDIDAS_DO_RISCO = (
+    "pedidos",
+    "com_vizinho",
+    "erros_a",
+    "erros_b",
+    "erros_busca",
+    "erros_antes",
+)
 
 
 @dataclass(frozen=True)
@@ -144,13 +168,14 @@ def bate_data_e_valor(pagamento: Pagamento, pedido: dict) -> bool:
 def pagamentos_compativeis(
     nome: str, pedido: dict, universo: Universo
 ) -> list[Pagamento]:
-    """Pagamentos de um fornecedor do cadastro com data e valor compatíveis."""
-    cnpj = universo.fornecedores.cnpj_por_nome.get(nome)
-    if cnpj is None:
-        return []
+    """Pagamentos com data e valor compatíveis de um nome do cadastro ou de fora."""
+    f = universo.fornecedores
+    cnpj = f.cnpj_por_nome.get(nome)
+    donos = (cnpj,) if cnpj else f.cnpjs_de_fora.get(nome, ())
     return [
         p
-        for p in universo.indice.do_fornecedor(cnpj, nome)
+        for dono in donos
+        for p in universo.indice.do_fornecedor(dono, nome)
         if bate_data_e_valor(p, pedido)
     ]
 
@@ -158,7 +183,7 @@ def pagamentos_compativeis(
 def alternativa_a(
     pedido: dict, parecidos: Sequence[tuple[str, float]], universo: Universo
 ) -> str | None:
-    """Entre os nomes com 85 ou mais, o único com um pagamento de data e valor."""
+    """Entre os nomes com 85 ou mais, o único do cadastro com um pagamento de data e valor."""
     com_pagamento = {
         nome: pagamentos
         for nome, nota in parecidos
@@ -168,7 +193,8 @@ def alternativa_a(
     if len(com_pagamento) != 1:
         return None
     nome, pagamentos = next(iter(com_pagamento.items()))
-    return nome if len(pagamentos) == 1 else None
+    no_cadastro = nome in universo.fornecedores.cnpj_por_nome
+    return nome if no_cadastro and len(pagamentos) == 1 else None
 
 
 def alternativa_b(
@@ -180,6 +206,8 @@ def alternativa_b(
     melhor, nota = parecidos[0]
     segunda = parecidos[1][1] if len(parecidos) > 1 else 0
     if nota < LIMIAR_NOME or nota - segunda < MARGEM_NOME:
+        return None
+    if melhor not in universo.fornecedores.cnpj_por_nome:
         return None
     if len(pagamentos_compativeis(melhor, pedido, universo)) != 1:
         return None
@@ -225,12 +253,14 @@ def risco_do_pedido(pedido: dict, cnpj: str, universo: Universo) -> dict[str, in
     parecidos = parecidos_com(nome, sem.fornecedores)
     if not parecidos or parecidos[0][1] < LIMIAR_NOME:
         return {}
-    atual = buscar(pedido, sem.fornecedores, sem.indice)
+    com_a = buscar(pedido, sem.fornecedores, sem.indice)
+    antes = buscar(pedido, sem.fornecedores, sem.indice, alternativa_a=False)
     return {
         "com_vizinho": 1,
         "erros_a": int(alternativa_a(pedido, parecidos, sem) is not None),
         "erros_b": int(alternativa_b(pedido, parecidos, sem) is not None),
-        "erros_atual": int(atual["status_busca"] == "unico"),
+        "erros_busca": int(com_a["status_busca"] == "unico"),
+        "erros_antes": int(antes["status_busca"] == "unico"),
     }
 
 
@@ -242,12 +272,14 @@ def medir(
     f = universo.fornecedores
     obtido: Counter = Counter()
     for pedido in pedidos:
-        resultado = buscar(pedido, f, universo.indice)
+        com_a = buscar(pedido, f, universo.indice)
+        antes = buscar(pedido, f, universo.indice, alternativa_a=False)
         nome = chave_do_nome(pedido["fornecedor_mencionado"])
 
-        if resultado["resolucao_fornecedor"] == "ambiguo":
+        if antes["resolucao_fornecedor"] == "ambiguo":
             obtido["ambiguos"] += 1
-            obtido["ambiguos_um_pagamento"] += resultado["n_candidatos"] == 1
+            obtido["ambiguos_um_pagamento"] += antes["n_candidatos"] == 1
+            obtido["resolvidos_a_busca"] += FLAG_POR_DATA_E_VALOR in com_a["flags"]
             if not pedido["menciona_folha"]:
                 parecidos = parecidos_com(nome, f)
                 obtido["resolvidos_a"] += (
@@ -258,9 +290,10 @@ def medir(
                 )
 
         for leitura, testado in LEITURAS.items():
-            if testado(pedido, resultado, universo):
+            # A leitura "anterior" é definida pela regra de antes; a "nova", pelo nome.
+            if testado(pedido, antes, universo):
                 obtido[f"risco_{leitura}_pedidos"] += 1
-                risco = risco_do_pedido(pedido, resultado["fornecedor_cnpj"], universo)
+                risco = risco_do_pedido(pedido, antes["fornecedor_cnpj"], universo)
                 for medida, valor in risco.items():
                     obtido[f"risco_{leitura}_{medida}"] += valor
 
@@ -277,28 +310,31 @@ def medir(
 def imprimir(obtido: dict[str, int], total_de_pedidos: int) -> bool:
     """Imprime só agregados; devolve se todas as contagens esperadas batem."""
     print(f"D-021, pedidos sem gabarito ({total_de_pedidos}): só contagens")
-    print("\nContagens com valor esperado na D-021:")
+    print("\nContagens com valor esperado (D-021 e a trava da adoção da A):")
     batem = True
     for chave, esperado in ESPERADO.items():
         diferenca = obtido[chave] - esperado
         batem &= diferenca == 0
         print(
-            f"  {ROTULOS[chave]:<56} obtido {obtido[chave]:>5}"
+            f"  {ROTULOS[chave]:<58} obtido {obtido[chave]:>5}"
             f" | esperado {esperado:>5} | diferença {diferenca:+d}"
         )
-    print("\nTeste de risco nas duas leituras (só a nova tem valor esperado):")
+    print("\nTeste de risco nas duas leituras (pagamentos errados escolhidos):")
     print(
-        f"  {'leitura':<9} {'testados':>8} {'c/ vizinho':>10} {'erros A':>8}"
-        f" {'erros B':>8} {'erros regra atual (info)':>25}"
+        f"  {'leitura':<9} {'testados':>8} {'c/ vizinho':>10} {'A':>4} {'B':>4}"
+        f" {'busca real':>11} {'regra de antes (info)':>22}"
     )
     for leitura in LEITURAS:
         v = [obtido[f"risco_{leitura}_{m}"] for m in MEDIDAS_DO_RISCO]
-        print(f"  {leitura:<9} {v[0]:>8} {v[1]:>10} {v[2]:>8} {v[3]:>8} {v[4]:>25}")
+        print(
+            f"  {leitura:<9} {v[0]:>8} {v[1]:>10} {v[2]:>4} {v[3]:>4}"
+            f" {v[4]:>11} {v[5]:>22}"
+        )
     if batem:
         print("\nresultado: reproduz (as contagens esperadas saíram iguais)")
     else:
         print(
-            "\nresultado: remedido (há diferença em relação à D-021; "
+            "\nresultado: remedido (há diferença em relação ao esperado; "
             "nenhum documento foi alterado)"
         )
     return batem

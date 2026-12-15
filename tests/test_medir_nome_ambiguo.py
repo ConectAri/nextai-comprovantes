@@ -20,6 +20,10 @@ spec.loader.exec_module(medir)
 ZYXO_A, ZYXO_B = "10000000000101", "10000000000202"  # nomes parecidos (94,7)
 DELTA_A, DELTA_B = "10000000000303", "10000000000404"  # nomes parecidos (97,7)
 ALFA, BETA, GAMA = "10000000000505", "10000000000606", "10000000000707"
+# Três nomes parecidos (97,6 e 97,4 entre si): sem o ETA_A, a regra de antes fica
+# ambígua e é a alternativa A que escolheria o ETA_B.
+ETA_A, ETA_B, ETA_C = "10000000000808", "10000000000909", "10000000001010"
+DE_FORA = "10000000001111"  # nome pago fora do cadastro
 
 CADASTROS = Cadastros(
     {
@@ -30,18 +34,21 @@ CADASTROS = Cadastros(
         ALFA: "Alfa Serviços Ltda",
         BETA: "Beta Transportes S.A.",
         GAMA: "Gama Comercial Ltda",
+        ETA_A: "Eta Consultoria Ltda",
+        ETA_B: "Eta Consultorias Ltda",
+        ETA_C: "Eta Consultoria Ltd",
     },
     {"CC-TI-01": CentroDeCusto("Tech")},
 )
 
 
-def comprovante(protocolo, cnpj, dia, valor) -> dict:
+def comprovante(protocolo, cnpj, dia, valor, favorecido=None) -> dict:
     return {
         "protocolo": protocolo,
         "data": dia,
         "valor": Decimal(valor) if valor else None,
         "cnpj": cnpj,
-        "favorecido": CADASTROS.nome_por_cnpj[cnpj].upper(),
+        "favorecido": favorecido or CADASTROS.nome_por_cnpj[cnpj].upper(),
         "centro_custo": "CC-TI-01",
         "forma": "PIX",
         "via": 1,
@@ -63,6 +70,8 @@ COMPROVANTES = [
     comprovante("PAG-BE2", BETA, date(2026, 3, 20), "500"),  # dois pagamentos iguais
     comprovante("PAG-GA1", GAMA, date(2026, 6, 6), "700"),
     comprovante("PAG-GA2", GAMA, None, "700"),  # sem data: não é "data e valor"
+    comprovante("PAG-EA1", ETA_A, date(2026, 7, 7), "900"),
+    comprovante("PAG-EB1", ETA_B, date(2026, 7, 7), "900"),  # igual ao do certo
 ]
 
 
@@ -104,6 +113,8 @@ PEDIDOS = [
     pedido(8, "Zyxo Logistica Ltd", date(2026, 3, 10), "1500"),
     # Nome com erro, ambíguo entre os dois Delta; nenhum tem pagamento compatível.
     pedido(9, "Delta Engenhari Ltda", date(2026, 1, 1), "9"),
+    # Nome exato; sem o certo, a regra de antes fica ambígua e só a A escolheria o ETA_B.
+    pedido(10, "Eta Consultoria Ltda", date(2026, 7, 7), "900"),
 ]
 
 
@@ -112,28 +123,41 @@ def obtido() -> dict[str, int]:
     return medir.medir(PEDIDOS, COMPROVANTES, CADASTROS)
 
 
-def test_conta_nomes_ambiguos_e_o_que_cada_alternativa_resolveria(obtido):
+def test_conta_o_nome_ambiguo_pela_regra_de_antes_da_a(obtido):
+    # Os pedidos 8 e 9; a busca real já resolve o 8 pela A, e a medição ainda o conta.
     assert obtido["ambiguos"] == 2
     assert obtido["ambiguos_um_pagamento"] == 1
+
+
+def test_conta_o_que_cada_alternativa_resolveria(obtido):
     assert obtido["resolvidos_a"] == 1  # só o Zyxo com pagamento compatível
     assert obtido["resolvidos_b"] == 0  # a margem entre os dois nomes é menor que 10
 
 
+def test_a_reimplementacao_da_a_e_a_busca_real_resolvem_o_mesmo(obtido):
+    assert obtido["resolvidos_a_busca"] == obtido["resolvidos_a"] == 1
+
+
 def test_leitura_anterior_exige_status_unico_e_dia_exato(obtido):
-    assert obtido["risco_anterior_pedidos"] == 3  # pedidos 1, 2 e 3
-    assert obtido["risco_anterior_com_vizinho"] == 2  # Zyxo e Delta têm vizinho
+    assert obtido["risco_anterior_pedidos"] == 4  # pedidos 1, 2, 3 e 10
+    assert obtido["risco_anterior_com_vizinho"] == 3  # Zyxo, Delta e Eta têm vizinho
 
 
 def test_leitura_nova_exige_um_unico_pagamento_com_data_e_valor(obtido):
-    assert obtido["risco_nova_pedidos"] == 5  # pedidos 1, 2, 3, 4 e 6
-    assert obtido["risco_nova_com_vizinho"] == 2
+    assert obtido["risco_nova_pedidos"] == 6  # pedidos 1, 2, 3, 4, 6 e 10
+    assert obtido["risco_nova_com_vizinho"] == 3
 
 
 def test_so_o_vizinho_com_pagamento_igual_gera_erro_nas_duas_leituras(obtido):
+    # Delta: o vizinho é único, então a regra de antes já o aceita (e A e B também).
+    # Eta: dois vizinhos, a regra de antes pergunta e só a A (e a busca real) escolhem.
     for leitura in ("anterior", "nova"):
-        assert obtido[f"risco_{leitura}_erros_a"] == 1
-        assert obtido[f"risco_{leitura}_erros_b"] == 1
-        assert obtido[f"risco_{leitura}_erros_atual"] == 1
+        assert obtido[f"risco_{leitura}_erros_a"] == 2
+        assert (
+            obtido[f"risco_{leitura}_erros_b"] == 1
+        )  # a margem entre os Eta é pequena
+        assert obtido[f"risco_{leitura}_erros_busca"] == 2  # Delta e Eta
+        assert obtido[f"risco_{leitura}_erros_antes"] == 1  # só o Delta
 
 
 def test_o_resultado_traz_todas_as_chaves_esperadas(obtido):
@@ -142,6 +166,11 @@ def test_o_resultado_traz_todas_as_chaves_esperadas(obtido):
     for leitura in medir.LEITURAS:
         for medida in medir.MEDIDAS_DO_RISCO:
             assert f"risco_{leitura}_{medida}" in obtido
+
+
+def test_a_busca_real_conta_o_que_a_a_faz_de_errado_e_a_regra_de_antes_nao(obtido):
+    # Sem o certo, a A escolhe um vizinho no pedido 10; a regra de antes não.
+    assert obtido["risco_nova_erros_busca"] > obtido["risco_nova_erros_antes"]
 
 
 # ---------------------------------------------------------------- A e B isolados
@@ -171,6 +200,18 @@ def test_a_recusa_se_o_unico_nome_tem_dois_pagamentos_compativeis(universo):
         medir.alternativa_a(PEDIDOS[4], [("BETA TRANSPORTES SA", 90.0)], universo)
         is None
     )
+
+
+def test_a_recusa_se_um_nome_de_fora_tem_pagamento_compativel():
+    de_fora = comprovante(
+        "PAG-FORA1", DE_FORA, date(2026, 3, 10), "1500", "ZYXO LOGISTICA LTD"
+    )
+    com_fora = medir.montar_universo(CADASTROS, [*COMPROVANTES, de_fora])
+    parecidos = [(ZYXO_NOME_A, 97.3), ("ZYXO LOGISTICA LTD", 100.0)]
+
+    assert medir.alternativa_a(PEDIDOS[7], parecidos, com_fora) is None
+    # sem o pagamento do nome de fora, a A aceita o do cadastro
+    assert medir.alternativa_a(PEDIDOS[7], parecidos[:1], com_fora) == ZYXO_NOME_A
 
 
 def test_a_ignora_nomes_abaixo_de_85(universo):
