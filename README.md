@@ -74,6 +74,7 @@ python -m nextai.avaliacao    # mede no gabarito -> data/processed/avaliacao.md
 - Para voltar ao formato em que `protocolo` e `arquivo` só aparecem em `enviar`: `python -m nextai.predicoes --formato estrito` ([D-028](docs/DECISOES.md)).
 - Para medir a outra ordem de precedência sem sobrescrever o resultado: `python -m nextai.decisao --ordem permissao_antes --saida data/processed/decisoes_alt.parquet` ([D-005](docs/DECISOES.md)).
 - Perfilamento da base, que deu origem ao relatório de qualidade: `python scripts/perfilar_base.py` (grava `data/processed/perfil.json`).
+- Remedição do nome aproximado da [D-021](docs/DECISOES.md) (nome ambíguo, alternativas A e B e teste de risco), com o pipeline já rodado: `PYTHONPATH=src python scripts/medir_nome_ambiguo.py`. Imprime só contagens e sai com código 1 se alguma diferir da D-021.
 
 ### 5. Testes e estilo
 
@@ -133,7 +134,7 @@ Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 5. **Decisão e resposta** (`nextai.decisao`, `nextai.mascaramento`): ordem de precedência configurável, respostas de modelo fixo e uma guarda que troca qualquer resposta suspeita pela escalada padrão.
 6. **Predições** (`nextai.predicoes`): gera o `predicoes.csv` e o valida antes de entregá-lo.
 7. **Avaliação** (`nextai.avaliacao`, `nextai.conferencias`): matriz de confusão e classes de erro no gabarito, teste de estresse de permissão e conferência das respostas, sem usar o gabarito.
-8. **Testes**: 274 testes com `pytest`.
+8. **Testes**: 290 testes com `pytest`.
 
 ## O que ficou fora de escopo
 
@@ -205,7 +206,8 @@ Não há gabarito para esses 7.800 pedidos: os números acima mostram a distribu
 ├── predicoes.csv              # saída final: 7.800 pedidos
 ├── requirements.txt, pyproject.toml, LICENSE
 ├── scripts/
-│   └── perfilar_base.py       # perfilamento da base de comprovantes
+│   ├── perfilar_base.py       # perfilamento da base de comprovantes
+│   └── medir_nome_ambiguo.py  # remede o nome aproximado da D-021 (só contagens)
 ├── src/nextai/
 │   ├── parsers/               # XML, TXT e Excel -> tabela única de comprovantes
 │   ├── pedidos/               # CSV, Slack e .eml -> tabela única de pedidos; extração de campos

@@ -8,9 +8,9 @@ Ponto de entrada para quem avalia o projeto. Ele **resume** e **aponta** o arqui
 - **Desempenho no gabarito (200 pedidos):** 190 acertos (95,0%). **Erros graves: 0.** Os 10 erros são envios que viraram pergunta, todos pela mesma causa (nome de fornecedor com erro de grafia, D-021).
 - **`predicoes.csv` (7.800 sem gabarito):** 3.602 `enviar` (46,2%), 2.237 `pedir_informacao` (28,7%) e 1.961 `escalar` (25,1%). O acerto nesses pedidos **não foi medido**.
 - **Conformidade:** as 6 regras e as regras de segurança extras estão em código, cada regra com um teste; 0 violações em 39.128 combinações do teste de estresse de permissão.
-- **Engenharia:** 274 testes passando, `ruff` limpo, mesmo SHA-256 do `predicoes.csv` ao refazer tudo do zero (cerca de 2 minutos).
+- **Engenharia:** 290 testes passando, `ruff` limpo, mesmo SHA-256 do `predicoes.csv` ao refazer tudo do zero (cerca de 2 minutos).
 - **Qualidade de dados:** 73 códigos de defeito descritos, com o tratamento de cada um: 19 corrigidos, 38 sinalizados e 16 descartados.
-- **IA e custo:** 12 sessões registradas (2 no chat, 10 no Claude Code); API R$ 0,00; assinatura R$ 110,00, sem impostos.
+- **IA e custo:** 13 sessões registradas (2 no chat, 11 no Claude Code); API R$ 0,00; assinatura R$ 110,00, sem impostos.
 - **Limites principais:** não há gabarito para os 7.800; os 200 foram consultados no desenvolvimento; o remetente do pedido não é autenticado; a apresentação é presencial e está fora do repositório.
 
 ## Mapa critério → evidência
@@ -70,9 +70,9 @@ Nos 200 do gabarito, o agente decidiu 45,0%, 30,0% e 25,0% (`avaliacao.md`, seç
 | Pedidos sem gabarito com nome ambíguo | 289: 287 viram pergunta e 2 escalam | D-021; contagem por comando na seção 7 |
 | Desses, com um único pagamento compatível | 271 | D-021 |
 | Empresas do cadastro com outra de similaridade 85 ou mais | 1.299 de 1.805 (máximo 95,8) | D-021 |
-| Pedidos que a alternativa A resolveria / a B | 284 / 110 | D-021 |
+| Pedidos que a alternativa A resolveria / a B | 284 / 110 | D-021; comando C13 |
 
-**Por que é o lado seguro:** quando o nome é ambíguo, o agente pede a razão social ou o CNPJ em vez de enviar. O custo é uma rodada a mais, não um comprovante de outra empresa. As alternativas A e B não foram adotadas porque afrouxam uma condição de segurança (D-004): em 1.563 pedidos de teste, A e B não escolheriam nenhum pagamento errado, mas essa é uma estimativa, e 0 casos não provam risco zero. A escolha continua com o autor (D-021 segue como hipótese). **Não sei quantos dos 289 o gabarito oculto manda enviar.**
+**Por que é o lado seguro:** quando o nome é ambíguo, o agente pede a razão social ou o CNPJ em vez de enviar. O custo é uma rodada a mais, não um comprovante de outra empresa. As alternativas A e B não foram adotadas porque afrouxam uma condição de segurança (D-004): em 1.563 pedidos de teste (de 2.073 testados), A e B não escolheriam nenhum pagamento errado, mas essa é uma estimativa, e 0 casos não provam risco zero. A escolha continua com o autor (D-021 segue como hipótese). **Não sei quantos dos 289 o gabarito oculto manda enviar.** A medição está versionada em `scripts/medir_nome_ambiguo.py` (comando C13) e reproduz 289, 271, 284, 110, 2.073, 1.563, 0 e 0. O teste de risco usa a leitura do script original da sessão 5 (o fornecedor tem exatamente um pagamento com data e valor). Uma leitura anterior, mais próxima da redação da D-021, dá 2.071 e 1.561 e também 0 erros; a diferença está em quais pedidos entram (docstring do script e sessão 13).
 
 ## 2. Conformidade com a política
 
@@ -129,7 +129,7 @@ Todas só **restringem**: o pior efeito possível é perguntar ou escalar a mais
 **Em palavras simples.** O código é organizado em pequenos módulos, cada etapa tem testes com dados inventados, e quem receber o repositório consegue refazer tudo do zero e chegar ao mesmo arquivo. Cada decisão e cada defeito dos dados estão escritos, com o motivo.
 
 - **Pastas:** `src/nextai/` (parsers, pedidos, busca, política, decisão, máscara, predições, avaliação), `tests/`, `docs/`, `scripts/`. A árvore comentada está no [README](../README.md#estrutura-do-repositório).
-- **Testes:** `pytest -q` passa com **274 testes**, só com dados sintéticos criados no próprio teste, e rodam sem a base. Por área: parsers e tabela de comprovantes 37; leitura dos pedidos 45; busca 27; política, decisão e máscara 77; predições 53; avaliação e conferências 28; perfilamento 7 (contagem por `pytest --collect-only -q`, em que cada caso parametrizado conta como um teste).
+- **Testes:** `pytest -q` passa com **290 testes**, só com dados sintéticos criados no próprio teste, e rodam sem a base. Por área: parsers e tabela de comprovantes 37; leitura dos pedidos 45; busca 27; política, decisão e máscara 77; predições 53; avaliação e conferências 28; perfilamento 7; medição da D-021 16 (contagem por `pytest --collect-only -q`, em que cada caso parametrizado conta como um teste).
 - **Mapas:** regra → teste e parser → teste, com os nomes reais, em [`ARQUITETURA.md`](ARQUITETURA.md#4-da-regra-da-política-ao-código).
 - **Estilo:** `ruff check .` sem alertas e `ruff format --check .` sem arquivos a reformatar.
 - **Reprodutibilidade:** o SHA-256 do `predicoes.csv` é `94fdb195e59d4ee8f1ff6124bf80e06645e8ba4f78d09052b95f1f93de5470e1`. Numa cópia limpa fora do repositório (ambiente novo, base ligada por link), instalação, pipeline, `pytest` e `ruff` geraram um arquivo idêntico byte a byte, em 125 s e 132 s somando as etapas (sessões 9 e 10 do registro). Nenhum arquivo de `src/` ou `tests/` mudou depois.
@@ -154,8 +154,8 @@ Todas só **restringem**: o pior efeito possível é perguntar ou escalar a mais
 ### 4.1 Ferramentas e divisão do trabalho
 
 - **Claude (chat, em um Projeto):** planejamento, aprendizado e comunicação (sessão 1) e a decisão sobre a entrega da resposta, a D-031 (sessão 11).
-- **Claude Code (no repositório):** perfilamento, parsers, busca, motor de decisão, avaliação, `predicoes.csv` e documentação (sessões 2 a 10 e 12).
-- **12 sessões registradas** (comando C9), cada uma com prompt resumido, o que foi produzido, o que foi aceito e o que foi rejeitado ou revisado.
+- **Claude Code (no repositório):** perfilamento, parsers, busca, motor de decisão, avaliação, `predicoes.csv` e documentação (sessões 2 a 10, 12 e 13).
+- **13 sessões registradas** (comando C9), cada uma com prompt resumido, o que foi produzido, o que foi aceito e o que foi rejeitado ou revisado.
 - **Papel do autor:** aceitar ou rejeitar cada proposta, conferir os números no chat de forma independente e fazer os commits.
 
 ### 4.2 Erros da IA achados e corrigidos (documentados)
@@ -246,7 +246,7 @@ A **projeção de produção** é hipótese e está em [`CUSTO.md`](CUSTO.md), s
 
 ## 7. Números de referência
 
-Fonte única para a apresentação. "Doc." é o documento que afirma o número; "Cmd." é o comando, descrito abaixo. Os comandos rodam na raiz do repositório, com o ambiente ativado; C7 e C10 a C12 precisam do pipeline já rodado (e, portanto, da base em `data/raw/`).
+Fonte única para a apresentação. "Doc." é o documento que afirma o número; "Cmd." é o comando, descrito abaixo. Os comandos rodam na raiz do repositório, com o ambiente ativado; C7 e C10 a C13 precisam do pipeline já rodado (e, portanto, da base em `data/raw/`).
 
 | Número | Valor | Doc. | Cmd. |
 |---|---|---|---|
@@ -268,12 +268,12 @@ Fonte única para a apresentação. "Doc." é o documento que afirma o número; 
 | Escaladas: por permissão / sem comprovante / Finanças fora da folha / sem permissão para nenhum | 1.169 / 765 / 25 / 2 | README | C5 |
 | Perguntas: vários pagamentos (inclui nome ambíguo) / informação insuficiente | 1.262 / 975 | README | C5 |
 | `protocolo` preenchido: `enviar` / `escalar` / perguntas (listas cortadas) | 3.602 / 1.169 / 991 (443) | D-028 | C6 |
-| Nome ambíguo sem gabarito: total / perguntas / escaladas / um só pagamento | 289 / 287 / 2 / 271 | D-021 | C11 |
-| Alternativas A e B da D-021: pedidos resolvidos; teste de risco | 284 e 110; 0 de 1.563 | D-021 | **sem comando no repositório** (medido na sessão 5) |
+| Nome ambíguo sem gabarito: total / perguntas / escaladas / um só pagamento | 289 / 287 / 2 / 271 | D-021 | C11 (total e um só pagamento também em C13) |
+| Alternativas A e B da D-021: pedidos resolvidos; teste de risco (testados / com vizinho / erros de A e de B) | 284 e 110; 2.073 / 1.563 / 0 e 0 | D-021 | C13: reproduz |
 | Pedidos com área declarada / com divergência | 5.000 / 0 | D-015 | C10 |
-| Testes; estilo | 274 passam; `ruff check` limpo e `ruff format --check` sem arquivos a reformatar | README | C1, C2 |
+| Testes; estilo | 290 passam; `ruff check` limpo e `ruff format --check` sem arquivos a reformatar | README | C1, C2 |
 | Códigos de defeito: corrigidos / sinalizados / descartados | 19 / 38 / 16 (total 73) | `qualidade_dados.md` | C8 |
-| Sessões registradas | 12 | `REGISTRO_IA.md` | C9 |
+| Sessões registradas | 13 | `REGISTRO_IA.md` | C9 |
 | Execução do zero (soma das etapas) | 125 s e 132 s, mesmo SHA-256 | README, `REGISTRO_IA.md` | sessões 9 e 10 |
 | Custo: API / assinatura (sem impostos) | R$ 0,00 / R$ 110,00 | `CUSTO.md` | valor informado pelo autor |
 
@@ -302,4 +302,6 @@ python -c "import pandas as pd; print(len(pd.read_parquet('data/processed/compro
 python -c "import pandas as pd; d=pd.read_parquet('data/processed/decisoes.parquet'); p=pd.read_csv('predicoes.csv'); s=d[d.id_pedido.isin(p.id_pedido)]; a=s[s['flags'].map(lambda f: 'fornecedor_ambiguo' in list(f))]; print(len(a), a.acao.value_counts().to_dict(), (a.protocolos_candidatos.map(len)==1).sum())"
 # C12 pedidos com "ontem" nos 7.800 e a regra de cada um (requer o pipeline rodado)
 python -c "import pandas as pd; pe=pd.read_parquet('data/processed/pedidos.parquet'); p=pd.read_csv('predicoes.csv'); r=pe[pe.defeitos.map(lambda v: 'data_relativa' in list(v))]; m=p.merge(r[['id_pedido']], on='id_pedido'); print(len(m)); print(m.justificativa.str[:7].value_counts())"
+# C13 remede a D-021: nome ambíguo, alternativas A e B e teste de risco nas duas leituras; só agregados; sai com código 1 se algo diferir (requer o pipeline rodado)
+PYTHONPATH=src python scripts/medir_nome_ambiguo.py
 ```
