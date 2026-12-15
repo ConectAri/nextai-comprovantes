@@ -437,3 +437,27 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - Os números novos vêm do estado commitado; se o código ou o `predicoes.csv` mudarem, a seção 7 do relatório precisa ser refeita pelos comandos.
 - A seção 3 do `avaliacao.md` não é gerada: é uma tabela recalculada à mão com um classificador que não está no repositório. Os totais e a divisão dos 790 batem com o arquivo de antes, mas ela pode divergir de uma futura regeneração.
 - A cópia limpa não foi repetida com o código da A: o tempo de execução e a igualdade do SHA-256 nessa condição são os de antes da A.
+
+## 2026-12-15. Sessão 16 (Primeira impressão do README). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Melhorar a primeira impressão do `README.md` sem mudar conteúdo técnico, regra, código nem números, e sem commitar. Só o `README.md` e esta sessão no registro; não criar nem baixar imagens (`docs/img/` existe e está vazia).
+- Topo com título, uma frase e badges estáticos sem números que envelheçam (Python 3.11+, pipeline sem LLM, dados fictícios, licença lida do `LICENSE`); bloco "Em 30 segundos" com o problema, as três ações em tabela curta e o resultado principal, só com números já existentes e a ressalva dos 200 ao lado; seção "Como o agente decide" com o diagrama Mermaid dado, a legenda pedida e só o comentário HTML da imagem futura; índice com âncoras que funcionem.
+- Manter todas as seções, a tabela dos 8 itens e o passo a passo; não remover ressalva; sem emojis; sem número ou afirmação nova; validar o Mermaid só se o mermaid-cli já estivesse instalado.
+
+**Produzido:**
+- `README.md`: frase de abertura e quatro badges estáticos do shields.io (o da licença, MIT, aponta para o `LICENSE`, cujo tipo li no arquivo); seção "Em 30 segundos" (problema, tabela das três ações com a distribuição do `predicoes.csv`, e o resultado principal); índice; seção "Como o agente decide" com o diagrama e a legenda; e o comentário HTML da imagem do fluxo. Só linhas adicionadas: nenhuma linha existente foi removida ou alterada.
+- Todo número do bloco novo já estava no README (3.880 / 1.959 / 1.961 e percentuais, 41.432 combinações, 200 de 200, 190 de 200, 150.000) e na seção 7 do relatório técnico.
+
+**Verificações:** verificador de links relativos e âncoras sem nenhum quebrado (inclui os 20 itens do índice); `ruff format` sem alterações; LF, sem sequências de 9 ou mais dígitos, e-mail, CNPJ, chave ou token no trecho novo. O diagrama **não foi renderizado**: o `mermaid-cli` não está instalado e, como o pedido mandava, nada foi instalado; a sintaxe é a do pedido, colada sem ajuste.
+
+**Pontos que o autor deve saber:**
+- O badge "Python 3.11+" é o mínimo declarado; o README diz, em "Requisitos", que o projeto só foi executado em 3.14.6 e **não foi testado em 3.11**. A ressalva continua no texto.
+- O diagrama é simplificado, como diz a legenda. Em relação à D-005, ele manda para `pedir_informacao` todo caso com mais de um pagamento possível; na ordem real, vários pagamentos sem permissão para nenhum deles escalam (D-026), e o solicitante de Finanças fora da folha também escala (D-025). A busca aparece antes da checagem do cadastro por clareza visual, não pela ordem de execução.
+- A nota sobre o "teste de estresse" no bloco de 30 segundos repete o que já estava em "Resultados medidos"; o teste só confere permissão, não se o pagamento escolhido é o certo (`docs/avaliacao.md`, Limites).
+
+**Mudanças em regras, limiares, textos de resposta ou código:** nenhuma.
+
+**Aceito:** o topo com frase e badges, o bloco "Em 30 segundos" com a ressalva dos 200 ao lado do 0 erros graves, o índice e o diagrama Mermaid; o aviso do Claude Code de que o diagrama não foi renderizado e de que o badge de Python diz o mínimo declarado, não o testado.
+
+**Rejeitado ou revisado manualmente:** nada foi rejeitado. Conferi no chat: o diff só tem linhas adicionadas; os números do bloco novo batem com o README e com a seção 7 do relatório (3.880 / 1.959 / 1.961, 49,7% / 25,1% / 25,1%, 41.432, 200 de 200, 190 de 200); as 25 âncoras internas apontam para títulos que existem; a licença MIT confere com o arquivo LICENSE; sem e-mail, sequência longa de dígitos nem CRLF. Revisei a legenda do diagrama para citar as duas exceções que o Claude Code apontou (D-026 e D-025), de modo que o texto não prometa mais simplicidade do que o código tem. O diagrama só pode ser validado depois do push, olhando a página do repositório no GitHub.
