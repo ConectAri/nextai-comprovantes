@@ -408,3 +408,32 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - A A envia 278 comprovantes que antes eram perguntas. Quem consome o `predicoes.csv` como envio automático ganha 278 envios a mais, sempre depois da checagem de permissão sobre o pagamento achado.
 - O concorrente de fora do cadastro só conta se tem pagamento com data e valor iguais; um concorrente de fora sem pagamento no período não impede a A.
 - A volta atrás é simples: `alternativa_a=False` em `resolver_fornecedor` (ou reverter o commit) devolve a regra de antes; o `predicoes.csv` anterior tinha o SHA-256 `94fdb195e59d4ee8f1ff6124bf80e06645e8ba4f78d09052b95f1f93de5470e1`.
+
+## 2026-12-15. Sessão 15 (Etapa 2b da D-021: atualizar documentos e números para a alternativa A). Ferramenta: Claude Code
+
+**Prompt (resumo):**
+- Atualizar todos os documentos para o estado já commitado (a alternativa A adotada), sem mudar código, regra, limiar, texto de resposta nem `predicoes.csv`. Nada commitado.
+- Conferir cada número pelo comando (seção 7 do relatório técnico, mais C13), refazer as seções do relatório citadas, acompanhar todo "200 de 200" ou "190 de 200" da ressalva (os 200 foram consultados, os 10 erros motivaram a D-021, isso não estima o acerto nos 7.800), e classificar cada ocorrência dos números antigos como histórica ou desatualizada.
+- Rodar verificador de links e âncoras, `pytest`, `ruff` e a varredura de segurança. Sem estimativa de acerto nos 7.800 e sem horas economizadas.
+
+**Produzido (só documentos):**
+- `docs/DECISOES.md`: D-021 reescrita como "Adotada" (a A como segundo caminho, travas, efeito medido 278 / 6 / 0, riscos, reversão), nota na D-004, números novos na D-005, D-026, D-028 e D-029, e a recomendação de revisão prioritária na D-031.
+- `README.md`, `docs/avaliacao.md` (tabelas copiadas do arquivo gerado por `nextai.avaliacao`; prosa e seção 3 reescritas), `docs/ARQUITETURA.md` (segundo caminho, camada nova, alternativas B e regra única, ponto de intervenção "conferência prioritária"), `docs/RELATORIO_TECNICO.md` (resumo, 1.1 a 1.4, 2.1 a 2.4, 3, 4.1, 4.3, 6 e 7, com o comando novo C14), `docs/qualidade_dados.md` e `CLAUDE.md` (a A como segundo caminho).
+- `docs/CUSTO.md` não precisou mudar: não cita número nem regra que mudou (o "110" que a busca achou é o preço da assinatura).
+
+**Números reconferidos por comando antes de escrever** (C1 a C13, mais a contagem da seção 3): 315 testes; `ruff` limpo; SHA-256 `f6be1dc0…f85fb0`; 3.880 / 1.959 / 1.961; regras 487 / 4.564 / 984 / 765 / 975 / 25; C13 "reproduz"; C11 5 ambíguos (3 / 2); C12 99; C9 14 antes desta entrada; estresse 5.179 / 41.432 / 5.119; gabarito 200 de 200.
+
+**Erros meus achados e corrigidos na sessão:**
+- Escrevi no README que o pipeline refeito com a A levou "cerca de 1 min 18 s". Os logs da rodada não têm tempos e eu não tinha medido isso; o número foi tirado antes da entrega e o README diz que a execução do zero numa cópia limpa não foi repetida com a A.
+- Na seção 3 do `avaliacao.md` (tabela escrita à mão, não gerada pelo código), minha primeira contagem não reproduziu a divisão entre "Mês e valor" e "Competência da folha e valor" do arquivo de antes. Só aceitei os números novos depois de o classificador reproduzir o baseline linha por linha (4.771 / 1.264 / 790 / 975 e a divisão dos 790). O critério que o reproduz foi deduzido por mim, não lido de um script do repositório: pedido de folha com valor e sem o defeito `data_sem_ano` vai para "Competência da folha e valor"; com o defeito, para "Mês e valor". A nota sob a tabela diz isso.
+
+**Mudanças em regras, limiares, textos ou código do pipeline:** nenhuma. `src/`, `tests/`, `scripts/` e `predicoes.csv` ficaram como estavam.
+
+**Aceito:** a atualização dos documentos para a alternativa A (D-021 como "Adotada", README, avaliação, arquitetura, relatório técnico, qualidade de dados e CLAUDE.md); o comando C14; o rótulo "antes da A" em cada número antigo que ficou; a ressalva do 200 de 200 repetida onde o número aparece; a correção que o Claude Code fez de si mesmo ao tirar do README um tempo de execução que não tinha medido.
+
+**Rejeitado ou revisado manualmente:** nada foi rejeitado. Conferi no chat: o `predicoes.csv` segue com o mesmo SHA-256 do commit; as contagens por regra somam 7.800 (4.564 + 487 + 984 + 765 + 975 + 25) e as perguntas da regra 3 fecham (981 por vários pagamentos mais 3 por nome ambíguo, 984); cada ocorrência de número antigo está marcada como "antes"; varredura dos oito documentos alterados sem e-mail, sequência longa de dígitos (a única é o rodapé de exemplo `99999999TOTAL`, que já existia), token nem CRLF; 0 links relativos quebrados. Dois limites aceitos e registrados: a tabela da seção 3 do `avaliacao.md` foi recalculada à mão com um classificador que não está no repositório, e a execução do zero numa cópia limpa não foi repetida com o código da A (fica para a conferência final, a partir de um clone do GitHub).
+
+**Riscos e limites:**
+- Os números novos vêm do estado commitado; se o código ou o `predicoes.csv` mudarem, a seção 7 do relatório precisa ser refeita pelos comandos.
+- A seção 3 do `avaliacao.md` não é gerada: é uma tabela recalculada à mão com um classificador que não está no repositório. Os totais e a divisão dos 790 batem com o arquivo de antes, mas ela pode divergir de uma futura regeneração.
+- A cópia limpa não foi repetida com o código da A: o tempo de execução e a igualdade do SHA-256 nessa condição são os de antes da A.
