@@ -137,7 +137,7 @@ Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 ## O que ficou fora de escopo
 
 - **LLM no pipeline.** Não é usado ([D-007](docs/DECISOES.md), [D-009](docs/DECISOES.md)). Por isso o repositório não tem chaves nem gasto com API: o custo do exercício, a projeção para produção e o cenário opcional com LLM, que **não** foi implementado, estão em [`docs/CUSTO.md`](docs/CUSTO.md).
-- **Enviar mensagens.** O agente não manda e-mail nem mensagem no Slack e não anexa arquivos: ele gera a decisão e um rascunho de resposta.
+- **Enviar mensagens.** O agente não manda e-mail nem mensagem no Slack e não anexa arquivos: ele gera a decisão e um rascunho de resposta. O caminho de volta ao solicitante é uma hipótese de produção, com revisão do financeiro antes do envio ([D-031](docs/DECISOES.md), [Entrega da resposta](docs/ARQUITETURA.md#entrega-da-resposta-ao-solicitante)).
 - **Conferir quem é o remetente.** O e-mail ou o id do Slack do pedido são tomados como verdadeiros ([D-015](docs/DECISOES.md)).
 - **Conversa de acompanhamento.** O pipeline é em lote e cada pedido é independente: a resposta a uma pergunta não é lida de volta.
 - **Redações novas de pedido.** As regras de extração cobrem os moldes da base; uma redação diferente pode ficar sem campo e cair em `pedir_informacao` ([limites](docs/qualidade_dados.md#95-limites)).

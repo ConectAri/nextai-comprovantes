@@ -325,3 +325,21 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 - **Onde entra:** no passo 6 da ordem da D-005. Complementa a D-025.
 - **Como reverter:** retirar `centro_difere_do_padrao` de `POR_STATUS`, em `src/nextai/decisao.py`, e o trecho da folha em `centro_do_pagamento`.
 - **Status:** Adotada.
+
+> Nota: a numeração D-030 está reservada para o app Streamlit (extra), que ainda não foi decidido.
+
+## D-031. Entrega da resposta ao solicitante
+
+- **Contexto:** o case pede, para cada pedido, a decisão e um rascunho de resposta (`predicoes.csv`). Não diz por qual canal a resposta chega ao solicitante. Os pedidos vêm por três origens (`csv`, `slack`, `email`), e o código guarda a origem de cada um.
+- **Opções:** (a) o agente envia a resposta sozinho, pelo canal de origem; (b) o agente só entrega a decisão e o rascunho, e o time financeiro revisa antes de qualquer envio; (c) responder dentro do arquivo de pedidos (a planilha).
+- **Escolha:** (b). Nenhum envio nem integração foi implementado.
+- **Justificativa:** o remetente não é autenticado (D-015) e enviar a quem não tem permissão é o erro mais grave. A revisão humana antes do envio cobre o que as regras não veem. E o arquivo de pedidos só é lido: não tem coluna de resposta nem número de chamado.
+- **O que cada origem traz** (só os nomes dos campos, sem conteúdo):
+  - E-mail: remetente e identificador da mensagem. Daria para responder ao próprio e-mail.
+  - Slack: id do usuário e horário da mensagem, sem o canal. Daria para mandar mensagem direta ao usuário; responder na conversa original exigiria o canal, que a exportação não traz.
+  - CSV: nome, e-mail, área e texto, sem número de chamado. Não há canal; a saída natural é um e-mail ao endereço da linha.
+- **Desenho de produção (hipótese, não construído):** o agente gera a decisão e o rascunho; o financeiro revisa numa fila; só depois um módulo de envio entrega pelo canal de origem, ou por e-mail para todas as origens, o que é mais simples.
+- **Limite:** o `predicoes.csv` não tem coluna de origem nem de destino, porque as colunas seguem o case (D-001). A origem de cada pedido fica nas tabelas internas de `data/processed/`, fora do Git.
+- **Onde entra:** pontos de intervenção humana (ARQUITETURA, seção 7); fora de escopo no README; "envio das mensagens" sem custo no `CUSTO.md`.
+- **Como reverter:** se um dia houver envio automático, exigir antes a autenticação do remetente e registrar a mudança como nova decisão.
+- **Status:** Adotada (o escopo); o desenho de produção é hipótese.

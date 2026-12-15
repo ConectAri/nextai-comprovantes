@@ -215,6 +215,7 @@ Nenhuma camada sozinha basta; cada uma cobre uma falha possível das outras.
 | Fechar a brecha da folha só registrando o limite | A regra geral só restringe e não muda nenhuma ação nos 8.000. | [D-029](DECISOES.md) |
 | `protocolo` e `arquivo` só em `enviar` no CSV final | O treino também os preenche em escaladas e perguntas. Mantido como `--formato estrito`. | [D-028](DECISOES.md) |
 | Grafia das colunas do site; incluir os 200 no arquivo | O site remete ao padrão do treino; o arquivo comparado traz só os 7.800 sem gabarito. | [D-001](DECISOES.md), [D-002](DECISOES.md) |
+| Responder direto pelo canal de origem, ou dentro da planilha de pedidos | Sem autenticar o remetente, um pedido falso receberia o comprovante; e a planilha de pedidos só é lida, sem onde responder. | [D-031](DECISOES.md) |
 | Usar o código de barras para achar duplicatas | Há boletos repetidos com códigos de barras diferentes ([qualidade_dados.md](qualidade_dados.md), seção 4.4). A chave é o protocolo. | (sem D) |
 
 ## 7. Pontos de intervenção humana
@@ -233,6 +234,18 @@ Três observações sobre essa tabela:
 - A revisão do financeiro **não está implementada**: é a forma de operar que o desenho permite. Ela é recomendada ao menos para os `enviar`, porque o remetente do pedido não é autenticado ([D-015](DECISOES.md)): um e-mail ou id do Slack falsificado herdaria a permissão da pessoa.
 - Não há fila nem acompanhamento: o pipeline é em lote e a resposta a uma pergunta não é lida de volta.
 - As escaladas com `protocolo` e `arquivo` preenchidos não são autorizações. Um sistema que anexe o arquivo sem olhar `acao` enviaria um comprovante a quem não tem permissão ([D-028](DECISOES.md)).
+
+### Entrega da resposta ao solicitante
+
+O case pede a decisão e o rascunho, não o envio ([D-031](DECISOES.md)). O caminho de volta abaixo é **hipótese de produção**: nada disso está implementado. Os campos citados são só os nomes que cada origem traz.
+
+| Origem | O que o pedido traz | Como poderia voltar |
+|---|---|---|
+| E-mail | Remetente e identificador da mensagem | Resposta ao próprio e-mail. |
+| Slack | Id do usuário e horário da mensagem, sem o canal | Mensagem direta ao usuário. Responder na conversa original exigiria o canal, que a exportação não traz. |
+| CSV | Nome, e-mail, área e texto, sem número de chamado | Não há canal: a planilha só é lida. A saída natural é um e-mail ao endereço da linha. |
+
+Fluxo proposto: o agente gera a decisão e o rascunho; o time financeiro revisa numa fila; só então um módulo de envio entrega pelo canal de origem, ou por e-mail para todas as origens, que é mais simples. A revisão fica entre o agente e o envio porque o remetente não é autenticado ([D-015](DECISOES.md)). O `predicoes.csv` não tem coluna de origem nem de destino (as colunas seguem o case, [D-001](DECISOES.md)); a origem de cada pedido fica nas tabelas internas de `data/processed/`, fora do Git.
 
 ## 8. Reprodutibilidade e dados
 
@@ -286,3 +299,4 @@ Detalhes em [avaliacao.md](avaliacao.md) (Limites) e [qualidade_dados.md](qualid
 | [D-027](DECISOES.md) | Respostas de modelo fixo e guarda | 3.7, 5, 6 |
 | [D-028](DECISOES.md) | `protocolo` e `arquivo` por ação | 3.6, 3.8, 6, 7 |
 | [D-029](DECISOES.md) | Centro diferente do padrão do fornecedor | 3.5, 3.6, 5, 6, 9 |
+| [D-031](DECISOES.md) | Entrega da resposta ao solicitante | 6, 7 |
