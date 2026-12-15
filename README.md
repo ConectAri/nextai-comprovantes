@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/img/banner.svg" alt="Agente de comprovantes: Case prático Next AI. O agente lê o pedido, confere a política e decide enviar, pedir informação ou escalar." width="100%">
+</p>
+
 # Case Next AI (Grupo OLX): agente de comprovantes de pagamento
 
 Agente determinístico, sem LLM, que lê um pedido de comprovante de pagamento em texto livre, decide entre `enviar`, `pedir_informacao` e `escalar`, e redige um rascunho de resposta curto ao solicitante.
@@ -32,6 +36,7 @@ Essa coluna mostra a distribuição das ações, **não o acerto**: não há gab
 
 - [O problema](#o-problema)
 - [Como o agente decide](#como-o-agente-decide)
+  - [Ordem das regras](#ordem-das-regras)
 - [Como rodar do zero](#como-rodar-do-zero)
   - [1. Requisitos](#1-requisitos)
   - [2. Instalar](#2-instalar)
@@ -43,6 +48,7 @@ Essa coluna mostra a distribuição das ações, **não o acerto**: não há gab
   - [Colunas do `predicoes.csv`](#colunas-do-predicoescsv)
 - [O que foi implementado](#o-que-foi-implementado)
 - [O que ficou fora de escopo](#o-que-ficou-fora-de-escopo)
+- [Como o projeto evoluiu](#como-o-projeto-evoluiu)
 - [Resultados medidos](#resultados-medidos)
   - [Gabarito de treino (200 pedidos)](#gabarito-de-treino-200-pedidos)
   - [Conferências sem gabarito (8.000 pedidos)](#conferências-sem-gabarito-8000-pedidos)
@@ -63,38 +69,24 @@ A base tem 150.000 registros de comprovantes em 175 arquivos (XML, TXT e Excel, 
 
 ## Como o agente decide
 
-```mermaid
-flowchart TD
-    A["1. Pedido chega<br/>CSV, Slack ou e-mail, em texto livre"] --> B["2. Leitura do pedido<br/>fornecedor, data e valor; quem pede vem do cadastro"]
-    B --> C["3. Busca nos comprovantes<br/>150.000 comprovantes numa tabela única"]
-    C --> D{"Quem pediu está no cadastro?"}
-    D -- Não --> X["ESCALAR<br/>o financeiro vai retornar"]
-    D -- Sim --> E{"Informação mínima<br/>(data ou valor)?"}
-    E -- Não --> P["PEDIR INFORMAÇÃO<br/>diz exatamente o que falta"]
-    E -- Sim --> F{"Achou comprovante?"}
-    F -- Não --> X
-    F -- Sim --> G{"Só um pagamento possível?"}
-    G -- Não --> P
-    G -- Sim --> H{"Quem pediu tem permissão?"}
-    H -- Não --> X
-    H -- Sim --> V["ENVIAR<br/>cita fornecedor, data e valor"]
-    V --> R["Resposta em até 5 linhas<br/>conta mascarada, sem código de barras"]
-    P --> R
-    X --> R
-    R --> S["predicoes.csv<br/>ação, protocolo, arquivo, justificativa e resposta"]
-    classDef enviar fill:#d1fae5,stroke:#059669,color:#064e3b
-    classDef pedir fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef escalar fill:#ffedd5,stroke:#ea580c,color:#7c2d12
-    class V enviar
-    class P pedir
-    class X escalar
-```
-
-Versão simplificada (por exemplo: vários pagamentos sem permissão para nenhum deles também escalam, [D-026](docs/DECISOES.md); Finanças fora da folha escala, [D-025](docs/DECISOES.md)); a ordem completa de precedência está na [D-005](docs/DECISOES.md) (`docs/DECISOES.md`).
-
 ![Fluxo de decisão do agente: pedido, leitura, busca nos comprovantes, regras da política e os três resultados (enviar, pedir informação, escalar)](docs/img/fluxo-agente.png)
 
-*Resumo visual do mesmo fluxo, em versão simplificada. Imagem gerada no Gamma a partir de um prompt do autor; a ordem completa de precedência está na [D-005](docs/DECISOES.md).*
+*Resumo visual, em versão simplificada. Imagem gerada no Gamma a partir de um prompt do autor.*
+
+### Ordem das regras
+
+A primeira regra que se aplica decide ([D-005](docs/DECISOES.md)). Legenda: 🟩 enviar · 🟪 pedir informação · 🟧 escalar.
+
+| # | O agente confere | Resultado |
+|:-:|---|---|
+| 1 | Quem pediu está no cadastro? | Não: 🟧 **escalar** |
+| 2 | É pedido de Finanças que não seja da folha? ([D-025](docs/DECISOES.md)) | Sim: 🟧 **escalar** |
+| 3 | O pedido traz data ou valor? | Não: 🟪 **pedir informação**. Exceção: pedido da folha feito por quem não é de RH nem de Finanças: 🟧 **escalar** |
+| 4 | Achou algum comprovante? | Não: 🟧 **escalar** |
+| 5 | Só há um pagamento possível? ([D-026](docs/DECISOES.md)) | Não: 🟪 **pedir informação**. Exceção: sem permissão para nenhum deles: 🟧 **escalar** |
+| 6 | Quem pediu tem permissão, e o centro de custo do pagamento confere com o padrão do fornecedor? ([D-029](docs/DECISOES.md)) | Não: 🟧 **escalar**. Sim: 🟩 **enviar**, com a conta mascarada e sem código de barras |
+
+A área de quem pediu vem sempre do cadastro, nunca do texto do pedido ([D-015](docs/DECISOES.md)). Na busca, um nome de fornecedor com erro de grafia só é aceito com um único candidato plausível ou, no segundo caminho, quando um único candidato tem pagamento com data e valor compatíveis ([D-004](docs/DECISOES.md), [D-021](docs/DECISOES.md)).
 
 ## Como rodar do zero
 
@@ -230,6 +222,12 @@ Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 - **Outras formas de afrouxar o nome aproximado.** A alternativa A foi adotada como segundo caminho ([D-021](docs/DECISOES.md)). A B (resolveria 110 pedidos) e a regra de antes, sozinha, não foram adotadas. Para voltar à regra de antes: `alternativa_a=False` em `resolver_fornecedor`, ou a tag `regra-conservadora` (commit `80bdcfc`, com o `predicoes.csv` de SHA-256 `94fdb195…`).
 - **Estimativa de horas ou de economia.** Não foi medida e não é afirmada.
 - **Python 3.11.** Declarado como mínimo, mas não executado.
+
+## Como o projeto evoluiu
+
+![Linha do tempo no estilo do histórico do Git, com cinco fases (fundação, dados, decisão, entrega e refino) e os códigos de commits reais](docs/img/evolucao.svg)
+
+*Marcos de 14 e 15/12/2026. Cada código é o hash curto de um commit deste repositório (`git log`); o histórico completo tem mais commits do que os mostrados.*
 
 ## Resultados medidos
 
