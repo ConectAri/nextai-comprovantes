@@ -260,6 +260,13 @@ O projeto tem 8 partes, da leitura dos arquivos até os testes. Abra a lista par
 
 ## O que ficou fora de escopo
 
+São 8 limites que o projeto declara de propósito, para ninguém esperar mais do que ele entrega. Abra a lista para ver cada um.
+
+<details>
+<summary><b>Ver os 8 pontos</b> (o que o agente não faz e o que não afirmamos)</summary>
+
+<br>
+
 - **LLM no pipeline.** Não é usado ([D-007](docs/DECISOES.md), [D-009](docs/DECISOES.md)). Por isso o repositório não tem chaves nem gasto com API: o custo do exercício, a projeção para produção e o cenário opcional com LLM, que **não** foi implementado, estão em [`docs/CUSTO.md`](docs/CUSTO.md).
 - **Enviar mensagens.** O agente não manda e-mail nem mensagem no Slack e não anexa arquivos: ele gera a decisão e um rascunho de resposta. O caminho de volta ao solicitante é uma hipótese de produção, com revisão do financeiro antes do envio ([D-031](docs/DECISOES.md), [Entrega da resposta](docs/ARQUITETURA.md#entrega-da-resposta-ao-solicitante)).
 - **Conferir quem é o remetente.** O e-mail ou o id do Slack do pedido são tomados como verdadeiros ([D-015](docs/DECISOES.md)).
@@ -268,6 +275,8 @@ O projeto tem 8 partes, da leitura dos arquivos até os testes. Abra a lista par
 - **Outras formas de afrouxar o nome aproximado.** A alternativa A foi adotada como segundo caminho ([D-021](docs/DECISOES.md)). A B (resolveria 110 pedidos) e a regra de antes, sozinha, não foram adotadas. Para voltar à regra de antes: `alternativa_a=False` em `resolver_fornecedor`, ou a tag `regra-conservadora` (commit `80bdcfc`, com o `predicoes.csv` de SHA-256 `94fdb195…`).
 - **Estimativa de horas ou de economia.** Não foi medida e não é afirmada.
 - **Python 3.11.** Declarado como mínimo, mas não executado.
+
+</details>
 
 ## Como o projeto evoluiu
 
