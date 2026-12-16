@@ -11,6 +11,8 @@ Este repositório resolve o case prático **Next AI | Banca de Gestores**, do pr
 ![Dados fictícios](https://img.shields.io/badge/dados-fict%C3%ADcios-6e7781)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
+**De onde vem o desafio:** [Case prático Next AI — Banca de Gestores | grupo OLX](https://public-html-3cbcc7.netlify.app/#desafio), do programa de trainee Next AI do Grupo OLX. O enunciado, a política de atendimento e a base pertencem ao programa; este repositório traz apenas a resolução (código, testes e documentos).
+
 > [!NOTE]
 > **Os dados deste case são fictícios e não estão neste repositório.** A base fornecida pelo programa (comprovantes, pedidos, cadastros e gabarito de treino) deve ser colocada **só na sua máquina**, em `data/raw/base_candidato/`. A pasta `data/` é ignorada pelo Git. Veja [Dados e segurança](#dados-e-segurança).
 
@@ -18,7 +20,7 @@ Este repositório resolve o case prático **Next AI | Banca de Gestores**, do pr
 
 **Uma situação do dia a dia.** No financeiro de uma empresa grande, alguém pede: "me manda o comprovante do pagamento de ontem ao fornecedor X". O pedido chega por planilha, Slack ou e-mail, escrito como cada pessoa quiser, e muitas vezes sem data ou valor. Quem pede é de uma de oito áreas da empresa, e para responder alguém precisa achar o pagamento certo entre 150.000 comprovantes e decidir se pode mandá-lo a essa pessoa.
 
-**O que o case pedia.** Um agente que escolha, para cada pedido, uma de três ações. A política de atendimento tem 6 regras sobre quem pode receber o quê (por exemplo, o comprovante da folha de pagamento só pode ir para RH ou Finanças). O erro mais grave é enviar um comprovante a quem não tem permissão.
+**O que o case pedia.** Um agente que escolha, para cada pedido, uma de três ações. A política de atendimento tem 6 regras sobre quem pode receber o quê (por exemplo, o comprovante da folha de pagamento só pode ir para RH ou Finanças). O erro mais grave é enviar um comprovante a quem não tem permissão. O enunciado completo está na [página do case](https://public-html-3cbcc7.netlify.app/#desafio).
 
 **O que este projeto faz.** Lê o pedido, entende o que foi pedido mesmo com "ontem", datas sem ano, valores aproximados e fornecedores com o nome errado, procura o pagamento certo na base, aplica as 6 regras e escreve a resposta, em português e em até 5 linhas.
 
