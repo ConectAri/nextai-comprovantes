@@ -167,7 +167,13 @@ O `nextai.predicoes` recalcula as decisões na ordem adotada (`base`) e exclui o
 
 <br>
 
-Medido em duas execuções numa cópia limpa do repositório, na máquina do autor, (com o código de antes da alternativa A) o pipeline inteiro levou cerca de 2 minutos: somando as etapas, 125 s e 132 s (instalar as dependências: 23 a 27 s; `nextai.parsers`: 61 a 64 s; cada uma das outras etapas: 13 s ou menos). Os tempos variam com a máquina. Com a alternativa A, a execução do zero numa cópia limpa **não foi repetida**: o tempo e a igualdade do SHA-256 nessa condição não foram medidos de novo.
+<p align="center">
+  <img src="docs/img/tempo-execucoes.png" alt="Duas execuções do pipeline do zero, numa cópia limpa: 125 segundos (02:05) e 132 segundos (02:12), com o tempo de cada etapa" width="100%">
+</p>
+
+**Por que medimos isso, em palavras simples.** Um projeto só é confiável se outra pessoa conseguir rodá-lo sozinha. Por isso, em vez de testar no computador de quem escreveu o código, baixamos uma **cópia limpa** do repositório, sem nenhum arquivo que só existe na máquina do autor, e rodamos tudo **do zero**. Repetimos duas vezes para ver se o resultado muda de uma vez para outra: o arquivo final saiu **idêntico** (mesmo SHA-256, uma espécie de impressão digital do arquivo, que muda se um único caractere mudar) e só o tempo variou um pouco. Assim, quem for conferir o trabalho sabe quanto tempo esperar.
+
+Medido em duas execuções numa cópia limpa do repositório, na máquina do autor (com o código de antes da alternativa A) o pipeline inteiro levou cerca de 2 minutos: somando as etapas, 125 s e 132 s (instalar as dependências: 23 a 27 s; `nextai.parsers`: 61 a 64 s; cada uma das outras etapas: 13 s ou menos). Os tempos variam com a máquina. Com a alternativa A, a execução do zero numa cópia limpa **não foi repetida**: o tempo e a igualdade do SHA-256 nessa condição não foram medidos de novo.
 
 </details>
 
@@ -234,7 +240,12 @@ Também fazem parte: `requirements.txt`, `pyproject.toml`, `LICENSE` (MIT) e o `
 
 ## O que foi implementado
 
-Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+O projeto tem 8 partes, da leitura dos arquivos até os testes. Abra a lista para ver o que cada uma faz. Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+
+<details>
+<summary><b>Ver as 8 partes</b> (leitura, busca, política, decisão, predições, avaliação e testes)</summary>
+
+<br>
 
 1. **Leitura dos comprovantes** (`nextai.parsers`): XML (2 layouts), TXT (3 layouts) e Excel (3 famílias de colunas) viram uma tabela única de 150.000 registros, com o valor original, o valor normalizado e os defeitos de cada campo. Linhas quebradas são recuperadas quando possível; nada é completado.
 2. **Leitura dos pedidos** (`nextai.pedidos`): CSV, Slack e e-mail viram uma tabela única de 8.000 pedidos. Fornecedor, data, valor e forma saem por regex e regras. A área do solicitante vem sempre do cadastro, nunca do texto.
@@ -244,6 +255,8 @@ Detalhes e justificativas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 6. **Predições** (`nextai.predicoes`): gera o `predicoes.csv` e o valida antes de entregá-lo.
 7. **Avaliação** (`nextai.avaliacao`, `nextai.conferencias`): matriz de confusão e classes de erro no gabarito, teste de estresse de permissão e conferência das respostas, sem usar o gabarito.
 8. **Testes**: 315 testes com `pytest`.
+
+</details>
 
 ## O que ficou fora de escopo
 
