@@ -4,36 +4,48 @@
 
 # Case Next AI (Grupo OLX): agente de comprovantes de pagamento
 
-Agente determinístico, sem LLM, que lê um pedido de comprovante de pagamento em texto livre, decide entre `enviar`, `pedir_informacao` e `escalar`, e redige um rascunho de resposta curto ao solicitante.
+Este repositório resolve o case prático **Next AI | Banca de Gestores**, do programa de trainee em IA do Grupo OLX: um agente que atende pedidos de comprovante de pagamento escritos em texto livre. Para cada pedido, ele decide se **envia** o comprovante, **pede mais informação** ou **passa o caso ao financeiro**, e escreve a resposta, sem nunca entregar um comprovante a quem não tem permissão.
 
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 ![Pipeline sem LLM](https://img.shields.io/badge/pipeline-sem%20LLM-2ea44f)
 ![Dados fictícios](https://img.shields.io/badge/dados-fict%C3%ADcios-6e7781)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
+> [!NOTE]
 > **Os dados deste case são fictícios e não estão neste repositório.** A base fornecida pelo programa (comprovantes, pedidos, cadastros e gabarito de treino) deve ser colocada **só na sua máquina**, em `data/raw/base_candidato/`. A pasta `data/` é ignorada pelo Git. Veja [Dados e segurança](#dados-e-segurança).
 
-## Em 30 segundos
+## O case em 30 segundos
 
-**O problema.** Solicitantes de oito áreas pedem comprovantes de pagamento em texto livre, por CSV, Slack e e-mail, muitas vezes sem data ou valor. O erro mais grave é enviar um comprovante a quem não tem permissão; por isso, na dúvida, o agente pergunta ou escala, e nunca envia.
+**Uma situação do dia a dia.** No financeiro de uma empresa grande, alguém pede: "me manda o comprovante do pagamento de ontem ao fornecedor X". O pedido chega por planilha, Slack ou e-mail, escrito como cada pessoa quiser, e muitas vezes sem data ou valor. Quem pede é de uma de oito áreas da empresa, e para responder alguém precisa achar o pagamento certo entre 150.000 comprovantes e decidir se pode mandá-lo a essa pessoa.
 
-**As três ações**, com a distribuição no `predicoes.csv` (7.800 pedidos sem gabarito):
+**O que o case pedia.** Um agente que escolha, para cada pedido, uma de três ações. A política de atendimento tem 6 regras sobre quem pode receber o quê (por exemplo, o comprovante da folha de pagamento só pode ir para RH ou Finanças). O erro mais grave é enviar um comprovante a quem não tem permissão.
 
-| Ação | Quando | Pedidos | % |
-|---|---|---|---|
-| `enviar` | O comprovante certo é identificado e o solicitante tem permissão | 3.880 | 49,7% |
-| `pedir_informacao` | O pedido não identifica um único pagamento | 1.959 | 25,1% |
-| `escalar` | Não há comprovante, ou o solicitante não tem permissão | 1.961 | 25,1% |
+**O que este projeto faz.** Lê o pedido, entende o que foi pedido mesmo com "ontem", datas sem ano, valores aproximados e fornecedores com o nome errado, procura o pagamento certo na base, aplica as 6 regras e escreve a resposta, em português e em até 5 linhas.
 
-Essa coluna mostra a distribuição das ações, **não o acerto**: não há gabarito para esses 7.800 pedidos.
+| | Ação | Quando | Pedidos | % |
+|:-:|---|---|--:|--:|
+| 🟩 | `enviar` | O pagamento certo foi identificado e quem pediu tem permissão. A resposta cita fornecedor, data e valor | 3.880 | 49,7% |
+| 🟪 | `pedir_informacao` | O pedido não basta para achar um único pagamento. A resposta diz exatamente o que falta | 1.959 | 25,1% |
+| 🟧 | `escalar` | Não há comprovante, ou quem pediu não tem permissão. A resposta avisa que o financeiro vai retornar | 1.961 | 25,1% |
 
-**Resultado principal.**
+Essa tabela mostra a distribuição das ações no `predicoes.csv` (7.800 pedidos sem gabarito), **não o acerto**: não há gabarito para esses pedidos.
 
-- **0 erros graves no gabarito de treino** (nenhum envio indevido nem comprovante errado nos 200 pedidos); as ações coincidem com as do gabarito em 200 de 200. **Ressalva:** os 200 foram consultados durante o desenvolvimento e os 10 erros que sobravam (eram 190 de 200 antes) motivaram a alternativa A da [D-021](docs/DECISOES.md); isso não estima o acerto nos 7.800. Detalhes em [Resultados medidos](#gabarito-de-treino-200-pedidos).
+> [!IMPORTANT]
+> **Na dúvida, o agente não envia.** Se o pedido é vago, ele pergunta o que falta; se não há comprovante ou quem pediu não tem permissão, passa o caso ao financeiro. As regras estão escritas em código, sem LLM na decisão, para o comportamento ser previsível e poder ser auditado ([D-007](docs/DECISOES.md)).
+
+**O resultado, medido.**
+
+- **0 erros graves no gabarito de treino:** nenhum envio indevido nem comprovante errado nos 200 pedidos, e as ações coincidem com as do gabarito em 200 de 200.
 - **0 violações no teste de estresse de permissão:** 41.432 combinações de pedido e área, conferidas por um critério escrito à parte ([detalhes](#conferências-sem-gabarito-8000-pedidos)).
+
+> [!WARNING]
+> **Ressalva:** os 200 pedidos do gabarito foram consultados durante o desenvolvimento, e os 10 erros que sobravam (eram 190 de 200 antes) motivaram a alternativa A da [D-021](docs/DECISOES.md). Por isso o 200 de 200 **não estima o acerto nos 7.800 pedidos**. Detalhes em [Resultados medidos](#gabarito-de-treino-200-pedidos).
+
+**Para onde ir agora:** [como o agente decide](#como-o-agente-decide) · [como o projeto evoluiu](#como-o-projeto-evoluiu) · [como rodar do zero](#como-rodar-do-zero).
 
 ## Índice
 
+- [O case em 30 segundos](#o-case-em-30-segundos)
 - [O problema](#o-problema)
 - [Como o agente decide](#como-o-agente-decide)
   - [Ordem das regras](#ordem-das-regras)
@@ -143,14 +155,33 @@ python -m nextai.predicoes    # gera e valida o predicoes.csv, na raiz
 python -m nextai.avaliacao    # mede no gabarito -> data/processed/avaliacao.md
 ```
 
-- No terminal saem só agregados (contagens), nunca linhas da base.
-- Medido em duas execuções numa cópia limpa do repositório, na máquina do autor, (com o código de antes da alternativa A) o pipeline inteiro levou cerca de 2 minutos: somando as etapas, 125 s e 132 s (instalar as dependências: 23 a 27 s; `nextai.parsers`: 61 a 64 s; cada uma das outras etapas: 13 s ou menos). Os tempos variam com a máquina. Com a alternativa A, a execução do zero numa cópia limpa **não foi repetida**: o tempo e a igualdade do SHA-256 nessa condição não foram medidos de novo.
-- `nextai.predicoes` grava num arquivo temporário, valida e só então substitui o `predicoes.csv`. Se a validação falhar, o arquivo anterior fica como está.
-- `nextai.predicoes` recalcula as decisões na ordem adotada (`base`) e exclui os 200 pedidos do gabarito: o arquivo traz os 7.800 restantes.
-- Para voltar ao formato em que `protocolo` e `arquivo` só aparecem em `enviar`: `python -m nextai.predicoes --formato estrito` ([D-028](docs/DECISOES.md)).
-- Para medir a outra ordem de precedência sem sobrescrever o resultado: `python -m nextai.decisao --ordem permissao_antes --saida data/processed/decisoes_alt.parquet` ([D-005](docs/DECISOES.md)).
-- Perfilamento da base, que deu origem ao relatório de qualidade: `python scripts/perfilar_base.py` (grava `data/processed/perfil.json`).
-- Remedição do nome aproximado da [D-021](docs/DECISOES.md) (nome ambíguo, alternativas A e B e teste de risco), com o pipeline já rodado: `PYTHONPATH=src python scripts/medir_nome_ambiguo.py`. Imprime só contagens e sai com código 1 se alguma diferir da D-021.
+> [!NOTE]
+> No terminal saem só **agregados** (contagens), nunca linhas da base. O `nextai.predicoes` grava num arquivo temporário, valida e só então substitui o `predicoes.csv`: se a validação falhar, o arquivo anterior fica como está.
+
+O `nextai.predicoes` recalcula as decisões na ordem adotada (`base`) e exclui os 200 pedidos do gabarito: o arquivo traz os 7.800 restantes.
+
+<details>
+<summary><b>Quanto tempo leva?</b></summary>
+
+<br>
+
+Medido em duas execuções numa cópia limpa do repositório, na máquina do autor, (com o código de antes da alternativa A) o pipeline inteiro levou cerca de 2 minutos: somando as etapas, 125 s e 132 s (instalar as dependências: 23 a 27 s; `nextai.parsers`: 61 a 64 s; cada uma das outras etapas: 13 s ou menos). Os tempos variam com a máquina. Com a alternativa A, a execução do zero numa cópia limpa **não foi repetida**: o tempo e a igualdade do SHA-256 nessa condição não foram medidos de novo.
+
+</details>
+
+<details>
+<summary><b>Comandos opcionais</b> (outro formato do arquivo, outra ordem de precedência, perfilamento e remedição da D-021)</summary>
+
+<br>
+
+| Para quê | Comando | Decisão |
+|---|---|---|
+| Voltar ao formato em que `protocolo` e `arquivo` só aparecem em `enviar` | `python -m nextai.predicoes --formato estrito` | [D-028](docs/DECISOES.md) |
+| Medir a outra ordem de precedência sem sobrescrever o resultado | `python -m nextai.decisao --ordem permissao_antes --saida data/processed/decisoes_alt.parquet` | [D-005](docs/DECISOES.md) |
+| Perfilar a base, que deu origem ao relatório de qualidade (grava `data/processed/perfil.json`) | `python scripts/perfilar_base.py` | [Qualidade dos dados](docs/qualidade_dados.md) |
+| Remedir o nome aproximado (nome ambíguo, alternativas A e B e teste de risco), com o pipeline já rodado. Imprime só contagens e sai com código 1 se alguma diferir da D-021 | `PYTHONPATH=src python scripts/medir_nome_ambiguo.py` | [D-021](docs/DECISOES.md) |
+
+</details>
 
 ### 5. Testes e estilo
 
