@@ -12,9 +12,12 @@ Quanto custou fazer este exercício e o que custaria operar o agente em produç�
 | Claude Pro (chat/Projeto e Claude Code) | **R$ 110,00** | Assinatura mensal contratada em 14/12/2026; valor informado pelo autor, sem impostos (não consultado em tabela de preços). |
 | GitHub (repositório público) | R$ 0,00 | Informado pelo autor. |
 | Python e bibliotecas (pandas, pyarrow, lxml, openpyxl, rapidfuzz, pytest, ruff) | R$ 0,00 | Pacotes livres, listados em `requirements.txt`. |
+| Gamma (ferramenta de design com IA), plano gratuito | R$ 0,00 | Informado pelo autor. Usada só para gerar a imagem `docs/img/fluxo-agente.png` do README; o agente entregue não a chama. |
 | Tempo de máquina | cerca de 2 minutos por execução completa, com a instalação das dependências | Medido em duas execuções numa cópia limpa, na máquina do autor ([README](../README.md#4-rodar-o-pipeline)). |
 
 O Claude Pro foi usado no chat (Projeto) e no Claude Code, ferramenta com que o código e os documentos foram desenvolvidos ([REGISTRO_IA.md](REGISTRO_IA.md)). A assinatura é uma ferramenta de **desenvolvimento**: o agente entregue não a chama.
+
+Os desenhos do README (`docs/img/banner.svg` e `docs/img/evolucao.svg`) e a apresentação foram feitos no chat do Claude Pro, já contado acima; a apresentação fica fora do repositório.
 
 ### 1.1 Como se prova que o pipeline não usa API
 

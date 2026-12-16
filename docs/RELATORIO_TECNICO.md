@@ -10,7 +10,7 @@ Ponto de entrada para quem avalia o projeto. Ele **resume** e **aponta** o arqui
 - **Conformidade:** as 6 regras e as regras de segurança extras estão em código, cada regra com um teste; 0 violações em 41.432 combinações do teste de estresse de permissão.
 - **Engenharia:** 315 testes passando e `ruff` limpo. O SHA-256 do `predicoes.csv` repetiu ao refazer o pipeline com a alternativa A; a execução do zero numa cópia limpa (cerca de 2 minutos, mesmo SHA-256) foi medida só antes dela.
 - **Qualidade de dados:** 73 códigos de defeito descritos, com o tratamento de cada um: 19 corrigidos, 38 sinalizados e 16 descartados.
-- **IA e custo:** 15 sessões registradas (2 no chat, 13 no Claude Code); API R$ 0,00; assinatura R$ 110,00, sem impostos.
+- **IA e custo:** 17 sessões registradas (3 no chat, 14 no Claude Code); API R$ 0,00; assinatura R$ 110,00, sem impostos.
 - **Limites principais:** não há gabarito para os 7.800; os 200 foram consultados no desenvolvimento; o remetente do pedido não é autenticado; a apresentação é presencial e está fora do repositório.
 
 ## Mapa critério → evidência
@@ -156,9 +156,9 @@ Todas só **restringem**: o pior efeito possível é perguntar ou escalar a mais
 
 ### 4.1 Ferramentas e divisão do trabalho
 
-- **Claude (chat, em um Projeto):** planejamento, aprendizado e comunicação (sessão 1) e a decisão sobre a entrega da resposta, a D-031 (sessão 11).
-- **Claude Code (no repositório):** perfilamento, parsers, busca, motor de decisão, avaliação, `predicoes.csv` e documentação (sessões 2 a 10 e 12 a 15).
-- **15 sessões registradas** (comando C9), cada uma com prompt resumido, o que foi produzido, o que foi aceito e o que foi rejeitado ou revisado.
+- **Claude (chat, em um Projeto):** planejamento, aprendizado e comunicação (sessão 1), a decisão sobre a entrega da resposta, a D-031 (sessão 11), e o visual do README, o nome do agente, o Gamma e a apresentação (sessão 17).
+- **Claude Code (no repositório):** perfilamento, parsers, busca, motor de decisão, avaliação, `predicoes.csv` e documentação (sessões 2 a 10 e 12 a 16).
+- **17 sessões registradas** (comando C9), cada uma com prompt resumido, o que foi produzido, o que foi aceito e o que foi rejeitado ou revisado.
 - **Papel do autor:** aceitar ou rejeitar cada proposta, conferir os números no chat de forma independente e fazer os commits.
 
 ### 4.2 Erros da IA achados e corrigidos (documentados)
@@ -278,7 +278,7 @@ Fonte única para a apresentação. "Doc." é o documento que afirma o número; 
 | Pedidos com área declarada / com divergência | 5.000 / 0 | D-015 | C10 |
 | Testes; estilo | 315 passam; `ruff check` limpo e `ruff format --check` sem arquivos a reformatar | README | C1, C2 |
 | Códigos de defeito: corrigidos / sinalizados / descartados | 19 / 38 / 16 (total 73) | `qualidade_dados.md` | C8 |
-| Sessões registradas | 15 | `REGISTRO_IA.md` | C9 |
+| Sessões registradas | 17 | `REGISTRO_IA.md` | C9 |
 | Execução do zero numa cópia limpa (soma das etapas), medida antes da A | 125 s e 132 s, mesmo SHA-256 (o anterior, `94fdb195…`); não repetida com a A | README, `REGISTRO_IA.md` | sessões 9 e 10 |
 | Custo: API / assinatura (sem impostos) | R$ 0,00 / R$ 110,00 | `CUSTO.md` | valor informado pelo autor |
 

@@ -461,3 +461,41 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 **Aceito:** o topo com frase e badges, o bloco "Em 30 segundos" com a ressalva dos 200 ao lado do 0 erros graves, o índice e o diagrama Mermaid; o aviso do Claude Code de que o diagrama não foi renderizado e de que o badge de Python diz o mínimo declarado, não o testado.
 
 **Rejeitado ou revisado manualmente:** nada foi rejeitado. Conferi no chat: o diff só tem linhas adicionadas; os números do bloco novo batem com o README e com a seção 7 do relatório (3.880 / 1.959 / 1.961, 49,7% / 25,1% / 25,1%, 41.432, 200 de 200, 190 de 200); as 25 âncoras internas apontam para títulos que existem; a licença MIT confere com o arquivo LICENSE; sem e-mail, sequência longa de dígitos nem CRLF. Revisei a legenda do diagrama para citar as duas exceções que o Claude Code apontou (D-026 e D-025), de modo que o texto não prometa mais simplicidade do que o código tem. O diagrama só pode ser validado depois do push, olhando a página do repositório no GitHub.
+
+---
+
+## 2026-12-15. Sessão 17 (README visual, nome do agente, Gamma e apresentação). Ferramenta: Claude (chat)
+
+**Prompts (resumo):**
+- Sugerir um nome para o agente "com a cara do programa" (a IA propôs, entre outros, NextPass, NextProof, AgentNext e NextAgent; o autor testou também AgentFinance, Agent Next AI e Agent Group).
+- Gerar um prompt para o Gamma desenhar o fluxo do agente (pedido, leitura, busca, regras da política e os três resultados), em fundo escuro, tons de lilás e cores do site do case.
+- Depois de ver o README no GitHub (o Mermaid ficou grande e simples), melhorar a página: banner, regras menos embolada e um desenho da evolução do projeto no estilo do Git, em lilás escuro.
+- Reescrever o topo para contar a história do case em linguagem simples, recolher os detalhes de execução e citar a página de origem do desafio.
+- Montar a apresentação para a banca em PowerPoint (10 slides, linguagem de negócio, roteiro de 15 minutos nas notas do orador), com os números da seção 7 do relatório técnico e o impacto em horas como cenários de hipótese.
+
+**Produzido:**
+- `docs/img/fluxo-agente.png` (Gamma, plano gratuito; o selo "Made with Gamma" ficou na imagem).
+- `docs/img/banner.svg` e `docs/img/evolucao.svg`: desenhos originais, gerados por código no chat, com emblema próprio (sem o logo do Grupo OLX); a linha do tempo usa hashes de commits reais, lidos do `git log`.
+- `README.md`: banner; seção "O case em 30 segundos" em linguagem simples, com caixas coloridas do GitHub; tabela "Ordem das regras" no lugar do Mermaid e da legenda longa; seção "Como o projeto evoluiu"; detalhes de execução em blocos recolhíveis; link do enunciado em "De onde vem o desafio".
+- `docs/CUSTO.md`: linha do Gamma (R$ 0,00) e nota sobre os desenhos.
+- Apresentação em PowerPoint, **fora do repositório** (de propósito): 10 slides e o roteiro de cada um nas notas do orador.
+
+**Verificações:** renderizei o Mermaid no meu ambiente (mermaid 12.4.1 e Chrome sem interface) para ver o layout; os dois SVGs, convertidos em imagem e olhados antes de entrar; links relativos e âncoras (31, nenhuma quebrada); números do topo contra o texto anterior (3.880 / 1.959 / 1.961, 41.432, 200 de 200 com a ressalva em todas as ocorrências); LF, sem e-mail nem sequência de 9 ou mais dígitos. Não consegui ver a página renderizada no GitHub: quem conferiu foi o autor. No deck, validei o arquivo, olhei cada slide em imagem e comparei o texto com a seção 7 do relatório (nenhum número de antes da alternativa A) e com a ressalva dos 200, que está no slide dos resultados.
+
+**Pontos que o autor deve saber:**
+- A tabela "Ordem das regras" resume a D-005 com as exceções principais (D-025, D-026, D-029); a ordem completa e as travas estão na D-005 e em `ARQUITETURA.md`.
+- A linha do tempo mostra marcos escolhidos, não todo o histórico.
+- A cena "no financeiro de uma empresa grande, alguém pede..." é uma ilustração para quem não conhece o case, não um dado medido.
+- **Slide de impacto em horas:** nenhum número é medido, exceto o tamanho do lote (7.800) e a divisão entre as ações. Os cenários de 3, 5 e 8 minutos por pedido e de 1 minuto para conferir cada rascunho são **premissas minhas**, escritas no slide, porque o autor não tinha um tempo real do financeiro. A conta é conservadora: as 1.961 escaladas continuam inteiras com o financeiro. A economia só existe se a conferência for mesmo rápida, e isso só um piloto mede.
+- Os dois SVGs chegaram à pasta com um bloco de metadados de procedência do conteúdo (Content Credentials), acrescentado automaticamente pela plataforma. Li o conteúdo: diz que o arquivo foi gerado pelo Claude a pedido de um usuário e não traz dado pessoal. Mantive.
+
+**Mudanças em regras, limiares, textos de resposta ou código:** nenhuma.
+
+**Aceito:** o fluxo do Gamma na segunda tentativa (com as cores do case); o banner, a tabela das regras e a linha do tempo; a decisão do autor de **não dar nome ao agente**; a história do topo e os blocos recolhíveis.
+
+**Rejeitado ou revisado manualmente:**
+- **Nomes:** os da primeira lista (Aval, Via, Guarda, Chancela, Selo) foram recusados pelo autor por não lembrarem o programa. NextPass foi descartado depois de uma busca na web achar uma marca ativa com o mesmo nome; AgentNext, por ser produto de uma empresa de IA para bancos; AgentFinance, Agent Next AI e Agent Group, por serem genéricos ou iguais ao nome do programa. A busca foi por nome na web e **não é consulta de marca**: só valeria consultar o INPI se houvesse produção. O autor decidiu ficar sem marca.
+- **Mermaid:** o diagrama da sessão 16 foi trocado. Vi o resultado no GitHub (blocos grandes, pouca cor) e testei uma versão compacta: o layout automático saiu em escada, que eu não controlo. Fiquei com a imagem do Gamma e a tabela.
+- **Gamma, primeira tentativa:** tema bege, texto denso, setas sobrepostas; o autor rejeitou. Na segunda, ficaram no PNG os rótulos "(verde)", "(amarelo)" e "(laranja)" e uma seta solta; o autor preferiu manter.
+- **Deck:** o primeiro render tinha o título da capa sobre o subtítulo, uma lista do último slide passando do cartão e uma etiqueta do exemplo ("sem protocolo") que não cabe num pedido; corrigi antes de entregar.
+- Corrigi o texto do Claude Code da sessão 16 que dizia "sem emojis": a tabela das regras e a das ações usam quadrados coloridos, a pedido do autor.
