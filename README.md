@@ -43,7 +43,9 @@ Essa tabela mostra a distribuição das ações no `predicoes.csv` (7.800 pedido
 > [!WARNING]
 > **Ressalva:** os 200 pedidos do gabarito foram consultados durante o desenvolvimento, e os 10 erros que sobravam (eram 190 de 200 antes) motivaram a alternativa A da [D-021](docs/DECISOES.md). Por isso o 200 de 200 **não estima o acerto nos 7.800 pedidos**. Detalhes em [Resultados medidos](#gabarito-de-treino-200-pedidos).
 
-**Para onde ir agora:** [como o agente decide](#como-o-agente-decide) · [como o projeto evoluiu](#como-o-projeto-evoluiu) · [como rodar do zero](#como-rodar-do-zero).
+*Códigos como `D-021` são decisões do projeto, e "regra 5" é uma das 6 regras da política. A [legenda das referências](#legenda-das-referências) explica cada um.*
+
+**Para onde ir agora:** [como o agente decide](#como-o-agente-decide) · [legenda dos códigos](#legenda-das-referências) · [como o projeto evoluiu](#como-o-projeto-evoluiu) · [como rodar do zero](#como-rodar-do-zero).
 
 ## Índice
 
@@ -51,6 +53,9 @@ Essa tabela mostra a distribuição das ações no `predicoes.csv` (7.800 pedido
 - [O problema](#o-problema)
 - [Como o agente decide](#como-o-agente-decide)
   - [Ordem das regras](#ordem-das-regras)
+- [Legenda das referências](#legenda-das-referências)
+  - [Decisões do projeto](#decisões-do-projeto)
+  - [Regras da política](#regras-da-política)
 - [Como rodar do zero](#como-rodar-do-zero)
   - [1. Requisitos](#1-requisitos)
   - [2. Instalar](#2-instalar)
@@ -101,6 +106,43 @@ A primeira regra que se aplica decide ([D-005](docs/DECISOES.md)). Legenda: 🟩
 | 6 | Quem pediu tem permissão, e o centro de custo do pagamento confere com o padrão do fornecedor? ([D-029](docs/DECISOES.md)) | Não: 🟧 **escalar**. Sim: 🟩 **enviar**, com a conta mascarada e sem código de barras |
 
 A área de quem pediu vem sempre do cadastro, nunca do texto do pedido ([D-015](docs/DECISOES.md)). Na busca, um nome de fornecedor com erro de grafia só é aceito com um único candidato plausível ou, no segundo caminho, quando um único candidato tem pagamento com data e valor compatíveis ([D-004](docs/DECISOES.md), [D-021](docs/DECISOES.md)).
+
+## Legenda das referências
+
+Ao longo do texto aparecem códigos como `D-021` e expressões como "regra 5". Esta legenda diz do que se trata cada um.
+
+### Decisões do projeto
+
+Um código `D-nnn` é uma **decisão** do projeto, numerada na ordem em que foi tomada. O enunciado do case deixa pontos em aberto, e cada escolha ficou registrada com contexto, opções, justificativa e como reverter em [`docs/DECISOES.md`](docs/DECISOES.md). A tabela traz as 13 que este README cita; a lista completa tem 30 decisões.
+
+| Código | Assunto | Em palavras simples |
+|---|---|---|
+| [D-001](docs/DECISOES.md#d-001-nomes-e-grafia-das-colunas-do-predicoescsv) | Nomes das colunas do `predicoes.csv` | O site do case escreve alguns nomes com inicial maiúscula (`Id_pedido`), mas manda seguir o CSV de treino, que usa minúsculas. Ficou: `id_pedido`, `acao`, `protocolo`, `arquivo`, `justificativa`, `resposta_rascunho`. |
+| [D-004](docs/DECISOES.md#d-004-o-que-significa-pagamento-identificável-erro-de-grafia-e-valor-aproximado) | O que é um "pagamento identificável" | Erro de grafia no nome do fornecedor ou valor aproximado só são aceitos quando sobra **um único** pagamento plausível. Para o nome, exige-se ainda margem clara sobre o segundo mais parecido e confirmação por data ou valor: nome parecido, sozinho, nunca basta. Com dúvida, pergunta ou escala. |
+| [D-005](docs/DECISOES.md#d-005-ordem-de-precedência-das-regras) | Ordem das regras | O enunciado não diz o que vale quando duas regras se contradizem. Foi definida uma ordem fixa, em que a primeira regra que se aplica decide (tabela [Ordem das regras](#ordem-das-regras), logo acima). |
+| [D-007](docs/DECISOES.md#d-007-uso-de-llm) | Uso de LLM | A decisão é tomada por regras escritas em código. Um LLM (IA que lê e escreve texto) só poderia ajudar a ler textos difíceis, e apenas se o ganho e o custo fossem medidos. Não foi usado; o motivo está em [O que ficou fora de escopo](#o-que-ficou-fora-de-escopo). |
+| [D-008](docs/DECISOES.md#d-008-ambiente) | Versão do Python | O projeto foi desenvolvido e testado em Python 3.14.6. O mínimo pedido é o 3.11, que **não** foi testado. |
+| [D-009](docs/DECISOES.md#d-009-etl-determinístico-com-ml-apenas-como-apoio) | ETL por regras, ML só como apoio | ETL é o caminho que extrai, ajusta e organiza os dados (extrair, transformar, carregar). Aqui ele segue regras fixas, e a decisão final também. Aprendizado de máquina só poderia apoiar a busca de nomes parecidos e a leitura de campos difíceis, e uma "segunda opinião" só poderia rebaixar enviar para perguntar ou escalar, nunca liberar um envio. Motivo: o pior erro é enviar a quem não pode, e há só 200 exemplos corrigidos. |
+| [D-015](docs/DECISOES.md#d-015-quem-é-o-solicitante-e-qual-é-a-sua-área) | Quem pediu e qual é a sua área | A área define a permissão e vem sempre do **cadastro**, encontrada pelo e-mail ou pelo id do Slack. O que o pedido ou a assinatura do e-mail diz sobre a área não é usado para decidir, porque qualquer um pode escrever qualquer coisa. |
+| [D-021](docs/DECISOES.md#d-021-nome-aproximado-limiar-margem-nome-ambíguo-e-a-alternativa-a) | Nome aproximado e a "alternativa A" | Regras para o nome de fornecedor escrito com erro. No primeiro caminho, só vale um único nome parecido o bastante, com margem clara. Se o nome continua ambíguo, o segundo caminho (**alternativa A**) aceita o fornecedor se só ele tem um pagamento com a data **e** o valor do pedido. Mudou 284 dos 7.800 pedidos e foi motivada por erros do gabarito: veja a ressalva em [Resultados medidos](#gabarito-de-treino-200-pedidos). |
+| [D-025](docs/DECISOES.md#d-025-quando-há-dúvida-sobre-a-permissão-escalar) | Na dúvida sobre permissão, escalar | Lista os casos que vão ao financeiro: quem pediu não está no cadastro, centro de custo desconhecido, cópias do mesmo pagamento com centros diferentes e registro sem dado essencial. Diz também que um pedido de quem é de Finanças só segue adiante se for da folha; os demais escalam. |
+| [D-026](docs/DECISOES.md#d-026-vários-pagamentos-possíveis-perguntar-ou-escalar) | Vários pagamentos possíveis | Se o pedido pode ser mais de um pagamento, o agente pergunta só o que falta (data, valor, ou razão social ou CNPJ quando o nome é ambíguo). Se quem pediu não tem permissão para nenhum deles, escala. |
+| [D-028](docs/DECISOES.md#d-028-protocolo-e-arquivo-por-ação) | `protocolo` e `arquivo` por ação | Como preencher essas duas colunas do `predicoes.csv`. Segue o CSV de treino: além de `enviar`, elas aparecem em algumas escaladas e perguntas, para o financeiro conferir. |
+| [D-029](docs/DECISOES.md#d-029-centro-de-custo-escrito-diferente-do-padrão-do-fornecedor) | Centro de custo diferente do padrão do fornecedor | Se o centro de custo escrito no pagamento difere do padrão do fornecedor, o agente escala em vez de enviar. Evita mandar um comprovante, inclusive o da folha, para a área errada. |
+| [D-031](docs/DECISOES.md#d-031-entrega-da-resposta-ao-solicitante) | Entrega da resposta a quem pediu | O case pede a decisão e um rascunho de resposta, mas não diz por onde a resposta chega a quem pediu. Nada é enviado nem integrado: o canal de volta e a revisão do financeiro são hipótese de produção. |
+
+### Regras da política
+
+"Regra 1" a "regra 6" são as seis regras da política de atendimento do case, em resumo. A ordem em que o agente as confere está na tabela [Ordem das regras](#ordem-das-regras), que não segue esta numeração.
+
+| Regra | Tema | O que a política manda |
+|:-:|---|---|
+| 1 | Folha de pagamento | O comprovante da folha (centro de custo `CC-RH-02`) só vai para quem é de RH ou Finanças. Outra área: escalar. |
+| 2 | Dono do centro de custo | Só se envia para a área dona do centro de custo. Se o comprovante não traz centro, vale o padrão do fornecedor. |
+| 3 | Pagamentos diferentes | Se o pedido pode ser mais de um pagamento, perguntar data ou valor. Registros com o mesmo protocolo (2ª via ou cópia) são o mesmo pagamento, e vale a 2ª via, a mais recente. |
+| 4 | Dados bancários | Na resposta, nunca mostrar a conta de destino completa (no máximo os 4 últimos dígitos) e omitir o código de barras. |
+| 5 | Nenhum comprovante | Se nenhum registro corresponde, escalar, sem inventar nem aproximar um registro. |
+| 6 | Pouca informação | Sem o mínimo para achar o pagamento (por exemplo, só o fornecedor, que tem vários pagamentos): perguntar data ou valor. |
 
 ## Como rodar do zero
 

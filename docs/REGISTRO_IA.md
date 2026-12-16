@@ -531,3 +531,10 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - A autora pediu para não destacar "sem LLM" na apresentação e retirou a expressão de um parágrafo do README; o fato continua na arquitetura e no custo.
 - Corrigi uma frase minha, "o projeto roda em qualquer terminal", que contradizia o próprio README (o Windows não foi testado).
 - Mantive as cores do programa (roxo, verde-limão e laranja) em vez de trocar por preto e dourado.
+
+**Acréscimo de 16/12, perto das 11h (mesmo chat):**
+- **Pedido da autora:** explicar em linguagem não técnica por que o pipeline não usa LLM, e criar uma legenda para os códigos `D-0xx` que apareciam soltos no README.
+- **Produzido:** no item "LLM no pipeline" do README, três motivos em palavras simples (mesmo pedido, mesma resposta; um LLM pode "completar" o que não sabe; dá para explicar cada decisão), com o que isso muda na prática e o papel possível de um LLM no futuro. Uma seção "Legenda das referências" com as 13 decisões citadas no README e as 6 regras da política, ligada ao índice e a um aviso no início.
+- **Verificações:** a afirmação de que cada decisão traz a regra aplicada foi conferida no `predicoes.csv` (a coluna `justificativa` cita a regra nas 7.800 linhas); todas as âncoras da legenda existem em `docs/DECISOES.md` e no README; todo código `D-0xx` citado no README está na tabela; LF, nenhum e-mail e nenhuma sequência de 9 ou mais dígitos.
+- **Limite da sugestão da IA:** os textos "em palavras simples" são resumos meus das decisões; a fonte que vale é `docs/DECISOES.md`, e a autora deve conferir se concorda com a leitura de cada linha.
+- **Mudanças em regras, limiares, textos de resposta ou código:** nenhuma.
