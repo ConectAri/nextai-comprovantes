@@ -18,7 +18,7 @@ Este repositório resolve o case prático **Next AI | Banca de Gestores**, do pr
 
 ## O case em 30 segundos
 
-**Uma situação do dia a dia.** No financeiro de uma empresa grande, alguém pede: "me manda o comprovante do pagamento de ontem ao fornecedor X". O pedido chega por planilha, Slack ou e-mail, escrito como cada pessoa quiser, e muitas vezes sem data ou valor. Quem pede é de uma de oito áreas da empresa, e para responder alguém precisa achar o pagamento certo entre 150.000 comprovantes e decidir se pode mandá-lo a essa pessoa.
+**Uma situação do dia a dia.** No financeiro de uma empresa grande, alguém pede: "me manda o comprovante do pagamento de ontem ao fornecedor X". O pedido chega por planilha, Slack ou e-mail, escrito como cada pessoa quiser, e muitas vezes sem data ou valor. Quem pede é de uma de oito áreas da empresa por exemplo, e para responder alguém precisa achar o pagamento certo entre 150.000 comprovantes e decidir se pode mandá-lo a essa pessoa.
 
 **O que o case pedia.** Um agente que escolha, para cada pedido, uma de três ações. A política de atendimento tem 6 regras sobre quem pode receber o quê (por exemplo, o comprovante da folha de pagamento só pode ir para RH ou Finanças). O erro mais grave é enviar um comprovante a quem não tem permissão. O enunciado completo está na [página do case](https://public-html-3cbcc7.netlify.app/#desafio).
 
