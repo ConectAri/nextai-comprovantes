@@ -45,7 +45,7 @@ Essa tabela mostra a distribuição das ações no `predicoes.csv` (7.800 pedido
 
 *Códigos como `D-021` são decisões do projeto, e "regra 5" é uma das 6 regras da política. A [legenda das referências](#legenda-das-referências) explica cada um.*
 
-**Para onde ir agora:** [como o agente decide](#como-o-agente-decide) · [legenda dos códigos](#legenda-das-referências) · [como o projeto evoluiu](#como-o-projeto-evoluiu) · [como rodar do zero](#como-rodar-do-zero).
+**Para onde ir agora:** [como o agente decide](#como-o-agente-decide) · [legenda dos códigos](#legenda-das-referências) · [como o projeto evoluiu](#como-o-projeto-evoluiu) · [como rodar do zero](#como-rodar-do-zero) · [gravação em vídeo](https://github.com/ConectAri/nextai-comprovantes/releases/tag/v1.0).
 
 ## Índice
 
@@ -57,6 +57,7 @@ Essa tabela mostra a distribuição das ações no `predicoes.csv` (7.800 pedido
   - [Decisões do projeto](#decisões-do-projeto)
   - [Regras da política](#regras-da-política)
 - [Como rodar do zero](#como-rodar-do-zero)
+  - [Gravação do passo a passo, em vídeo (abre a Release v1.0)](https://github.com/ConectAri/nextai-comprovantes/releases/tag/v1.0)
   - [1. Requisitos](#1-requisitos)
   - [2. Instalar](#2-instalar)
   - [3. Colocar a base](#3-colocar-a-base)
