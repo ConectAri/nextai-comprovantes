@@ -107,9 +107,11 @@ A área de quem pediu vem sempre do cadastro, nunca do texto do pedido ([D-015](
 ### 1. Requisitos
 
 - Python 3.11 ou superior. O projeto foi desenvolvido e testado em Python 3.14.6 ([D-008](docs/DECISOES.md)); **não foi testado em 3.11**.
-- Git e um terminal (os comandos abaixo são de macOS ou Linux).
+- Git e um terminal: macOS, Linux ou Windows (PowerShell ou Prompt de Comando). Os comandos de **Windows** ficam nos blocos "No Windows" e **não foram executados**: o projeto foi desenvolvido e testado em macOS. A leitura e a gravação de arquivos usam codificação explícita e o `predicoes.csv` é sempre gravado com fim de linha `\n`, mas o SHA-256 no Windows não foi medido.
 
 ### 2. Instalar
+
+No **macOS ou Linux**:
 
 ```bash
 git clone https://github.com/ConectAri/nextai-comprovantes.git
@@ -118,7 +120,29 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-As dependências (`pandas`, `pyarrow`, `lxml`, `openpyxl`, `rapidfuzz`, `pytest`, `ruff`) estão fixadas em `requirements.txt`. O pipeline não usa API, chave, token nem variável de ambiente.
+<details>
+<summary><b>No Windows</b> (PowerShell ou Prompt de Comando; não testado pelo autor)</summary>
+
+<br>
+
+No **PowerShell**:
+
+```powershell
+git clone https://github.com/ConectAri/nextai-comprovantes.git
+cd nextai-comprovantes
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+No **Prompt de Comando** (cmd), troque a ativação por `.venv\Scripts\activate.bat`.
+
+- Se o `python` não for reconhecido, use `py` no lugar (por exemplo, `py -m venv .venv`).
+- Se o PowerShell bloquear o `Activate.ps1`, use o Prompt de Comando, que não tem esse bloqueio.
+
+</details>
+
+As dependências (`pandas`, `pyarrow`, `lxml`, `openpyxl`, `rapidfuzz`, `pytest`, `ruff`) estão fixadas em `requirements.txt`. O pipeline não usa API, chave nem token e não lê configuração de variável de ambiente (o `PYTHONPATH` só indica onde está o código).
 
 ### 3. Colocar a base
 
@@ -157,7 +181,7 @@ Para usar outra pasta, passe `--base CAMINHO` a qualquer comando. O Git nunca re
 
 ### 4. Rodar o pipeline
 
-Cada etapa lê o resultado da anterior. A partir da raiz do repositório:
+Cada etapa lê o resultado da anterior. A partir da raiz do repositório, no **macOS ou Linux**:
 
 ```bash
 export PYTHONPATH=src
@@ -173,6 +197,31 @@ python -m nextai.avaliacao    # mede no gabarito -> data/processed/avaliacao.md
 > No terminal saem só **agregados** (contagens), nunca linhas da base. O `nextai.predicoes` grava num arquivo temporário, valida e só então substitui o `predicoes.csv`: se a validação falhar, o arquivo anterior fica como está.
 
 O `nextai.predicoes` recalcula as decisões na ordem adotada (`base`) e exclui os 200 pedidos do gabarito: o arquivo traz os 7.800 restantes.
+
+<details>
+<summary><b>No Windows</b> (PowerShell ou Prompt de Comando; não testado pelo autor)</summary>
+
+<br>
+
+Só muda a primeira linha, que diz ao Python onde está o código. Os outros comandos são iguais.
+
+No **PowerShell**:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m nextai.parsers
+python -m nextai.pedidos
+python -m nextai.busca
+python -m nextai.decisao
+python -m nextai.predicoes
+python -m nextai.avaliacao
+```
+
+No **Prompt de Comando** (cmd), a primeira linha é `set PYTHONPATH=src`.
+
+A variável vale só para aquele terminal. O comando opcional da D-021, que no macOS ou Linux começa com `PYTHONPATH=src`, fica assim no PowerShell: defina `$env:PYTHONPATH = "src"` e, na linha seguinte, rode `python scripts/medir_nome_ambiguo.py`.
+
+</details>
 
 <details>
 <summary><b>Quanto tempo leva?</b></summary>
@@ -272,10 +321,10 @@ O projeto tem 8 partes, da leitura dos arquivos até os testes. Abra a lista par
 
 ## O que ficou fora de escopo
 
-São 8 limites que o projeto declara de propósito, para ninguém esperar mais do que ele entrega. Abra a lista para ver cada um.
+São 9 limites que o projeto declara de propósito, para ninguém esperar mais do que ele entrega. Abra a lista para ver cada um.
 
 <details>
-<summary><b>Ver os 8 pontos</b> (o que o agente não faz e o que não afirmamos)</summary>
+<summary><b>Ver os 9 pontos</b> (o que o agente não faz e o que não afirmamos)</summary>
 
 <br>
 
@@ -287,6 +336,7 @@ São 8 limites que o projeto declara de propósito, para ninguém esperar mais d
 - **Outras formas de afrouxar o nome aproximado.** A alternativa A foi adotada como segundo caminho ([D-021](docs/DECISOES.md)). A B (resolveria 110 pedidos) e a regra de antes, sozinha, não foram adotadas. Para voltar à regra de antes: `alternativa_a=False` em `resolver_fornecedor`, ou a tag `regra-conservadora` (commit `80bdcfc`, com o `predicoes.csv` de SHA-256 `94fdb195…`).
 - **Estimativa de horas ou de economia.** Não foi medida e não é afirmada.
 - **Python 3.11.** Declarado como mínimo, mas não executado.
+- **Windows.** Os comandos estão no README, mas não foram executados: o projeto foi desenvolvido e testado em macOS. O código usa codificação explícita e grava o `predicoes.csv` com fim de linha `\n`; o SHA-256 no Windows não foi medido.
 
 </details>
 
