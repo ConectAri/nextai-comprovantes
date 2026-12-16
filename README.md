@@ -122,11 +122,21 @@ As dependências (`pandas`, `pyarrow`, `lxml`, `openpyxl`, `rapidfuzz`, `pytest`
 
 ### 3. Colocar a base
 
-Copie a base recebida para `data/raw/base_candidato/` (crie as pastas). Ela deve ficar assim:
+Copie a base recebida para `data/raw/base_candidato/` (crie as pastas). A figura mostra onde cada arquivo fica:
+
+<p align="center">
+  <img src="docs/img/base-estrutura.svg" alt="Estrutura da pasta data/raw/base_candidato/: cadastros em centros_de_custo.xlsx (3 abas); comprovantes com 100 arquivos xml, 50 txt e 25 xlsx; pedidos com pedidos.csv, slack_export.json e emails (.eml); treino/respostas_treino.csv com o gabarito de 200 pedidos; e politica_atendimento.md e dicionario_layouts.md, só para leitura. A pasta fica só no computador e o Git nunca a recebe." width="100%">
+</p>
+
+<details>
+<summary><b>Ver a estrutura em texto</b> (para conferir as pastas)</summary>
+
+<br>
 
 ```
 data/raw/base_candidato/
-├── centros_de_custo.xlsx          # abas centros_de_custo, fornecedores e solicitantes
+├── centros_de_custo.xlsx
+│   └── abas: centros_de_custo, fornecedores, solicitantes
 ├── comprovantes/
 │   ├── xml/                       # 100 arquivos .xml
 │   ├── txt/                       # 50 arquivos .txt
@@ -140,6 +150,8 @@ data/raw/base_candidato/
 ├── politica_atendimento.md        # só para leitura: o código não lê
 └── dicionario_layouts.md          # só para leitura: o código não lê
 ```
+
+</details>
 
 Para usar outra pasta, passe `--base CAMINHO` a qualquer comando. O Git nunca recebe esses arquivos.
 
