@@ -38,7 +38,7 @@ Essa tabela mostra a distribuição das ações no `predicoes.csv` (7.800 pedido
 **O resultado, medido.**
 
 - **Erros graves no gabarito de treino (zero):** nenhum envio indevido nem comprovante errado nos 200 pedidos, e as ações coincidem com as do gabarito em 200 de 200.
-- **Violações no teste de estresse de permissão(zero):** 41.432 combinações de pedido e área, conferidas por um critério escrito à parte ([detalhes](#conferências-sem-gabarito-8000-pedidos)).
+- **Violações no teste de estresse de permissão (zero):** 41.432 combinações de pedido e área, conferidas por um critério escrito à parte ([detalhes](#conferências-sem-gabarito-8000-pedidos)).
 
 > [!WARNING]
 > **Ressalva:** os 200 pedidos do gabarito foram consultados durante o desenvolvimento, e os 10 erros que sobravam (eram 190 de 200 antes) motivaram a alternativa A da [D-021](docs/DECISOES.md). Por isso o 200 de 200 **não estima o acerto nos 7.800 pedidos**. Detalhes em [Resultados medidos](#gabarito-de-treino-200-pedidos).
@@ -347,7 +347,19 @@ São 9 limites que o projeto declara de propósito, para ninguém esperar mais d
 
 <br>
 
-- **LLM no pipeline.** Não é usado ([D-007](docs/DECISOES.md), [D-009](docs/DECISOES.md)). Por isso o repositório não tem chaves nem gasto com API: o custo do exercício, a projeção para produção e o cenário opcional com LLM, que **não** foi implementado, estão em [`docs/CUSTO.md`](docs/CUSTO.md).
+- **LLM no pipeline.** Não é usado ([D-007](docs/DECISOES.md), [D-009](docs/DECISOES.md)).
+
+  **Por quê, em palavras simples.** Um LLM é um programa de IA que lê e escreve texto como uma pessoa. Ele é ótimo para conversar, mas três coisas pesaram contra ele neste agente:
+
+  1. **Mesmo pedido, mesma resposta.** Um LLM pode responder de um jeito hoje e de outro amanhã. Aqui, o mesmo pedido precisa gerar sempre a mesma decisão.
+  2. **Ele pode "completar" o que não sabe.** Às vezes um LLM preenche a lacuna com algo que parece certo. A política manda o contrário: se não há comprovante correspondente, escalar, sem inventar nem aproximar (regra 5). O pior erro possível é entregar um comprovante a quem não tem permissão, e esse risco não vale a pena.
+  3. **Dá para explicar cada decisão.** Com as regras escritas em código, cada resposta traz, na coluna `justificativa`, a regra aplicada, e o financeiro ou uma auditoria conseguem conferir. Com um LLM, mostrar o "porquê" é bem mais difícil.
+
+  Duas coisas ajudaram a decidir: as 6 regras da política já são claras o bastante para virar código, e havia só 200 exemplos corrigidos, pouco para ensinar um modelo com segurança.
+
+  **O que isso muda na prática.** O repositório não tem chaves (a "senha" de acesso a um serviço de IA pago) nem gasto com API. O custo do exercício, a projeção para produção e o cenário opcional com LLM, que **não** foi implementado, estão em [`docs/CUSTO.md`](docs/CUSTO.md).
+
+  **E no futuro?** Um LLM só poderia entrar como apoio para *ler* pedidos escritos de forma muito diferente dos conhecidos. A decisão continuaria sendo das regras, e ele só entraria se o ganho e o custo fossem medidos.
 - **Enviar mensagens.** O agente não manda e-mail nem mensagem no Slack e não anexa arquivos: ele gera a decisão e um rascunho de resposta. O caminho de volta ao solicitante é uma hipótese de produção, com revisão do financeiro antes do envio ([D-031](docs/DECISOES.md), [Entrega da resposta](docs/ARQUITETURA.md#entrega-da-resposta-ao-solicitante)).
 - **Conferir quem é o remetente.** O e-mail ou o id do Slack do pedido são tomados como verdadeiros ([D-015](docs/DECISOES.md)).
 - **Conversa de acompanhamento.** O pipeline é em lote e cada pedido é independente: a resposta a uma pergunta não é lida de volta.
