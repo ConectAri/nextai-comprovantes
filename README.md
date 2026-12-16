@@ -481,9 +481,9 @@ São 9 limites que o projeto declara de propósito, para ninguém esperar mais d
 
 ## Como o projeto evoluiu
 
-![Linha do tempo no estilo do histórico do Git, com cinco fases (fundação, dados, decisão, entrega e refino) e os códigos de commits reais](docs/img/evolucao.svg)
+![Linha do tempo no estilo do histórico do Git, com seis fases (fundação, dados, decisão, entrega, refino e fechamento) e os códigos de commits reais](docs/img/evolucao.svg)
 
-*Marcos de 14 e 15/12/2026. Cada código é o hash curto de um commit deste repositório (`git log`); o histórico completo tem mais commits do que os mostrados.*
+*Marcos de 14 a 16/12/2026. Cada código é o hash curto de um commit deste repositório (`git log`); o histórico completo tem mais commits do que os mostrados.*
 
 ## Resultados medidos
 
