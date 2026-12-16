@@ -81,6 +81,7 @@ Status possíveis: **Adotada** (decidida), **Hipótese** (a validar com dados) e
 
 - **Contexto:** o ambiente local usa Python 3.14.6; o requisito é 3.11 ou maior.
 - **Escolha:** manter 3.14; se algum pacote não instalar, usar Python 3.12 e registrar aqui.
+- **Conferido em 16/12/2026:** em um clone limpo do GitHub, em Linux e sem a base, os 315 testes e o `ruff` passaram em Python 3.11, 3.12 e 3.13. O pipeline completo sobre a base só foi executado em 3.14.6.
 - **Status:** Adotada.
 
 ## D-009. ETL determinístico com ML apenas como apoio

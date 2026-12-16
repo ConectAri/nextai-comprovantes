@@ -237,7 +237,7 @@ A **projeção de produção** é hipótese e está em [`CUSTO.md`](CUSTO.md), s
 5. **O `predicoes.csv` é público** e traz razão social, data e valor dos pagamentos enviados, protocolos e nomes de arquivo.
 6. **Redações novas de pedido** podem cair em `pedir_informacao`.
 7. **Status das decisões:** a D-021 está "Adotada", com uma hipótese a validar (que data e valor extraídos do texto confirmem o fornecedor certo também em pedidos reais). D-011, D-013, D-014, D-017, D-019 e D-022 estão como "Adotada" com uma hipótese ainda a validar (por exemplo, o "dia corrido" da D-017); o código as aplica.
-8. **Python 3.11** é o mínimo declarado, mas só o 3.14.6 foi executado. **Custo de produção e revisão humana** não foram medidos.
+8. **Python 3.11** é o mínimo declarado: a suíte de testes passou nele, em 3.12 e em 3.13 (Linux, clone limpo, sem a base, em 16/12/2026), mas o pipeline completo sobre a base só foi executado em 3.14.6. **Custo de produção e revisão humana** não foram medidos.
 
 **O que eu faria a seguir**
 
@@ -245,7 +245,7 @@ A **projeção de produção** é hipótese e está em [`CUSTO.md`](CUSTO.md), s
 2. Implementar a revisão do financeiro e a autenticação do remetente antes de qualquer envio automático ([D-031](DECISOES.md)).
 3. Validar "ontem" com comprovantes mais recentes.
 4. Medir, em pedidos reais, quantos ficam sem campo extraído, antes de considerar qualquer LLM ([`CUSTO.md`](CUSTO.md), seção 2.2).
-5. Executar a suíte em Python 3.11.
+5. Executar o pipeline completo sobre a base em Python 3.11 (a suíte de testes já passa nele).
 
 ## 7. Números de referência
 

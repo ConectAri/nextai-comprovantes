@@ -126,7 +126,7 @@ Um código `D-nnn` é uma **decisão** do projeto, numerada na ordem em que foi 
 | [D-004](docs/DECISOES.md#d-004-o-que-significa-pagamento-identificável-erro-de-grafia-e-valor-aproximado) | O que é um "pagamento identificável" | Erro de grafia no nome do fornecedor ou valor aproximado só são aceitos quando sobra **um único** pagamento plausível. Para o nome, exige-se ainda margem clara sobre o segundo mais parecido e confirmação por data ou valor: nome parecido, sozinho, nunca basta. Com dúvida, pergunta ou escala. |
 | [D-005](docs/DECISOES.md#d-005-ordem-de-precedência-das-regras) | Ordem das regras | O enunciado não diz o que vale quando duas regras se contradizem. Foi definida uma ordem fixa, em que a primeira regra que se aplica decide (tabela [Ordem das regras](#ordem-das-regras), logo acima). |
 | [D-007](docs/DECISOES.md#d-007-uso-de-llm) | Uso de LLM | A decisão é tomada por regras escritas em código. Um LLM (IA que lê e escreve texto) só poderia ajudar a ler textos difíceis, e apenas se o ganho e o custo fossem medidos. Não foi usado; o motivo está em [O que ficou fora de escopo](#o-que-ficou-fora-de-escopo). |
-| [D-008](docs/DECISOES.md#d-008-ambiente) | Versão do Python | O projeto foi desenvolvido e testado em Python 3.14.6. O mínimo pedido é o 3.11, que **não** foi testado. |
+| [D-008](docs/DECISOES.md#d-008-ambiente) | Versão do Python | O projeto foi desenvolvido em Python 3.14.6. O mínimo pedido é o 3.11: a suíte de testes passa nele (e em 3.12 e 3.13), mas o pipeline completo sobre a base só foi executado em 3.14.6. |
 | [D-009](docs/DECISOES.md#d-009-etl-determinístico-com-ml-apenas-como-apoio) | ETL por regras, ML só como apoio | ETL é o caminho que extrai, ajusta e organiza os dados (extrair, transformar, carregar). Aqui ele segue regras fixas, e a decisão final também. Aprendizado de máquina só poderia apoiar a busca de nomes parecidos e a leitura de campos difíceis, e uma "segunda opinião" só poderia rebaixar enviar para perguntar ou escalar, nunca liberar um envio. Motivo: o pior erro é enviar a quem não pode, e há só 200 exemplos corrigidos. |
 | [D-015](docs/DECISOES.md#d-015-quem-é-o-solicitante-e-qual-é-a-sua-área) | Quem pediu e qual é a sua área | A área define a permissão e vem sempre do **cadastro**, encontrada pelo e-mail ou pelo id do Slack. O que o pedido ou a assinatura do e-mail diz sobre a área não é usado para decidir, porque qualquer um pode escrever qualquer coisa. |
 | [D-021](docs/DECISOES.md#d-021-nome-aproximado-limiar-margem-nome-ambíguo-e-a-alternativa-a) | Nome aproximado e a "alternativa A" | Regras para o nome de fornecedor escrito com erro. No primeiro caminho, só vale um único nome parecido o bastante, com margem clara. Se o nome continua ambíguo, o segundo caminho (**alternativa A**) aceita o fornecedor se só ele tem um pagamento com a data **e** o valor do pedido. Mudou 284 dos 7.800 pedidos e foi motivada por erros do gabarito: veja a ressalva em [Resultados medidos](#gabarito-de-treino-200-pedidos). |
@@ -153,9 +153,12 @@ Um código `D-nnn` é uma **decisão** do projeto, numerada na ordem em que foi 
 
 ## Como rodar do zero
 
+> [!TIP]
+> **Sem a base à mão?** Os passos 1, 2 e 5 bastam para rodar os 315 testes, que usam só dados sintéticos. O pipeline completo (passos 3 e 4) precisa da base.
+
 ### 1. Requisitos
 
-- Python 3.11 ou superior. O projeto foi desenvolvido e testado em Python 3.14.6 ([D-008](docs/DECISOES.md)); **não foi testado em 3.11**.
+- Python 3.11 ou superior. O projeto foi desenvolvido em Python 3.14.6 ([D-008](docs/DECISOES.md)), no macOS, onde rodaram os testes e o pipeline completo. Em 16/12/2026, num clone limpo do GitHub, em Linux e sem a base, os 315 testes e o `ruff` também passaram em **3.11, 3.12 e 3.13**. O pipeline completo sobre a base **só foi executado em 3.14.6**.
 - Git e um terminal: macOS, Linux ou Windows (PowerShell ou Prompt de Comando). Os comandos de **Windows** ficam nos blocos "No Windows" e **não foram executados**: o projeto foi desenvolvido e testado em macOS. A leitura e a gravação de arquivos usam codificação explícita e o `predicoes.csv` é sempre gravado com fim de linha `\n`, mas o SHA-256 no Windows não foi medido.
 - **Ambiente em que foi executado:** macOS, Python 3.14.6, no terminal do IntelliJ IDEA Ultimate. Nele rodaram os 315 testes automatizados (`pytest`) e o pipeline completo. O IntelliJ é só o editor usado, não é requisito.
 
@@ -249,6 +252,41 @@ python -m nextai.avaliacao    # mede no gabarito -> data/processed/avaliacao.md
 O `nextai.predicoes` recalcula as decisões na ordem adotada (`base`) e exclui os 200 pedidos do gabarito: o arquivo traz os 7.800 restantes.
 
 <details>
+<summary><b>Como saber que deu certo</b> (3 conferências no fim do pipeline)</summary>
+
+<br>
+
+No **macOS ou Linux**, na raiz do repositório:
+
+```bash
+# 1) o arquivo gerado é idêntico ao publicado: não deve imprimir nada
+git status -s predicoes.csv
+
+# 2) a "impressão digital" (SHA-256) é a esperada: deve imprimir "predicoes.csv: OK"
+echo "f6be1dc0733aab91d09d66a400840c99652f5c19096f0353fe94877a1ef85fb0  predicoes.csv" | shasum -a 256 -c -
+
+# 3) as contagens por ação: enviar 3.880, pedir_informacao 1.959 e escalar 1.961
+python -c "import pandas as pd; print(pd.read_csv('predicoes.csv').acao.value_counts())"
+```
+
+No Windows, a impressão digital sai com `Get-FileHash predicoes.csv -Algorithm SHA256` (não testado). Se a base for outra, ou se o código mudar, o valor muda, e isso é esperado.
+
+</details>
+
+<details>
+<summary><b>Se algo der errado</b> (os erros mais comuns e o que fazer)</summary>
+
+<br>
+
+- **`No module named 'nextai'`:** o `PYTHONPATH` não está definido neste terminal. Rode `export PYTHONPATH=src` de novo (a variável vale só para o terminal em que foi definida). O `pytest` não precisa dela.
+- **`FileNotFoundError: ... centros_de_custo.xlsx`:** a base não está em `data/raw/base_candidato/`, ou há uma pasta a mais no caminho. Confira o passo 3, ou aponte a pasta com `--base CAMINHO`.
+- **`command not found: pytest` ou `ruff`:** o ambiente virtual não está ativo. Rode `source .venv/bin/activate`; o prompt passa a mostrar `(.venv)`.
+- **`command not found: python` (macOS):** use `python3` só para criar o ambiente (`python3 -m venv .venv`). Depois de ativá-lo, `python` funciona.
+- **O SHA-256 não bate:** confira, nesta ordem, se as seis etapas rodaram na ordem, se a base é a original e completa e se as dependências são as do `requirements.txt`.
+
+</details>
+
+<details>
 <summary><b>No Windows</b> (PowerShell ou Prompt de Comando; não testado pelo autor)</summary>
 
 <br>
@@ -312,7 +350,12 @@ ruff format --check .
 
 Os testes usam só dados sintéticos criados no próprio teste. Eles rodam sem a base.
 
-**O que os 315 testes comprovam**, com destaque para o tratamento e a leitura de cada formato:
+<details>
+<summary><b>O que os 315 testes comprovam</b> (por formato de arquivo e por regra da política)</summary>
+
+<br>
+
+Com destaque para o tratamento e a leitura de cada formato:
 
 | O que é comprovado | Arquivo de teste |
 |---|---|
@@ -329,7 +372,16 @@ Os testes usam só dados sintéticos criados no próprio teste. Eles rodam sem a
 | Validação e publicação do `predicoes.csv` | `tests/test_predicoes.py` |
 | Avaliação no gabarito, conferências sem gabarito, perfilamento e medição da D-021 | `tests/test_avaliacao.py`, `tests/test_conferencias.py`, `tests/test_perfilar_base.py`, `tests/test_medir_nome_ambiguo.py` |
 
+</details>
+
 ## O que o repositório entrega
+
+Todos os documentos e pastas do repositório. Abra a lista para ver cada um e onde está; os 8 itens que o case pede estão logo abaixo, em "Os 8 itens do case".
+
+<details>
+<summary><b>Ver todos os arquivos entregues</b> (10 itens)</summary>
+
+<br>
 
 | Item | Onde |
 |---|---|
@@ -343,6 +395,8 @@ Os testes usam só dados sintéticos criados no próprio teste. Eles rodam sem a
 | Estimativa de custo: gasto no exercício, projeção para produção e otimização | [`docs/CUSTO.md`](docs/CUSTO.md) |
 | Visão geral para a avaliação: um resumo por critério, com a prova de cada afirmação | [`docs/RELATORIO_TECNICO.md`](docs/RELATORIO_TECNICO.md) |
 | Registro de uso de IA | [`docs/REGISTRO_IA.md`](docs/REGISTRO_IA.md) |
+
+</details>
 
 ### Os 8 itens do case
 
@@ -415,7 +469,7 @@ São 9 limites que o projeto declara de propósito, para ninguém esperar mais d
 - **Redações novas de pedido.** As regras de extração cobrem os moldes da base; uma redação diferente pode ficar sem campo e cair em `pedir_informacao` ([limites](docs/qualidade_dados.md#95-limites)).
 - **Outras formas de afrouxar o nome aproximado.** A alternativa A foi adotada como segundo caminho ([D-021](docs/DECISOES.md)). A B (resolveria 110 pedidos) e a regra de antes, sozinha, não foram adotadas. Para voltar à regra de antes: `alternativa_a=False` em `resolver_fornecedor`, ou a tag `regra-conservadora` (commit `80bdcfc`, com o `predicoes.csv` de SHA-256 `94fdb195…`).
 - **Estimativa de horas ou de economia.** Não foi medida e não é afirmada.
-- **Python 3.11.** Declarado como mínimo, mas não executado.
+- **Python 3.11 com a base.** Os 315 testes passam em 3.11, 3.12 e 3.13 (Linux, clone limpo, sem a base), mas o pipeline completo sobre a base só foi executado em 3.14.6, no macOS.
 - **Windows.** Os comandos estão no README, mas não foram executados: o projeto foi desenvolvido e testado em macOS. O código usa codificação explícita e grava o `predicoes.csv` com fim de linha `\n`; o SHA-256 no Windows não foi medido.
 
 </details>
