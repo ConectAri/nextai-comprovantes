@@ -113,7 +113,7 @@ Ao longo do texto aparecem códigos como `D-021` e expressões como "regra 5". E
 
 ### Decisões do projeto
 
-Um código `D-nnn` é uma **decisão** do projeto, numerada na ordem em que foi tomada. O enunciado do case deixa pontos em aberto, e cada escolha ficou registrada com contexto, opções, justificativa e como reverter em [`docs/DECISOES.md`](docs/DECISOES.md). O bloco abaixo, que abre ao clicar, traz as 13 que este README cita; a lista completa tem 30 decisões.
+Um código `D-nnn` é uma **decisão** do projeto, numerada na ordem em que foi tomada. O enunciado do case deixa pontos em aberto, e cada escolha ficou registrada com contexto, opções, justificativa e como reverter em [`docs/DECISOES.md`](docs/DECISOES.md). O bloco abaixo, que abre ao clicar, traz as 13 que este README cita; a lista completa tem 30 decisões. Os números saltam porque o bloco mostra só as decisões citadas aqui; as outras estão em `DECISOES.md`, e a D-030 está reservada e não foi usada.
 
 <details>
 <summary><b>Ver as 13 decisões</b> (código, assunto e o que significa)</summary>
