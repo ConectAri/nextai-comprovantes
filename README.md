@@ -113,7 +113,12 @@ Ao longo do texto aparecem códigos como `D-021` e expressões como "regra 5". E
 
 ### Decisões do projeto
 
-Um código `D-nnn` é uma **decisão** do projeto, numerada na ordem em que foi tomada. O enunciado do case deixa pontos em aberto, e cada escolha ficou registrada com contexto, opções, justificativa e como reverter em [`docs/DECISOES.md`](docs/DECISOES.md). A tabela traz as 13 que este README cita; a lista completa tem 30 decisões.
+Um código `D-nnn` é uma **decisão** do projeto, numerada na ordem em que foi tomada. O enunciado do case deixa pontos em aberto, e cada escolha ficou registrada com contexto, opções, justificativa e como reverter em [`docs/DECISOES.md`](docs/DECISOES.md). O bloco abaixo, que abre ao clicar, traz as 13 que este README cita; a lista completa tem 30 decisões.
+
+<details>
+<summary><b>Ver as 13 decisões</b> (código, assunto e o que significa)</summary>
+
+<br>
 
 | Código | Assunto | Em palavras simples |
 |---|---|---|
@@ -130,6 +135,8 @@ Um código `D-nnn` é uma **decisão** do projeto, numerada na ordem em que foi 
 | [D-028](docs/DECISOES.md#d-028-protocolo-e-arquivo-por-ação) | `protocolo` e `arquivo` por ação | Como preencher essas duas colunas do `predicoes.csv`. Segue o CSV de treino: além de `enviar`, elas aparecem em algumas escaladas e perguntas, para o financeiro conferir. |
 | [D-029](docs/DECISOES.md#d-029-centro-de-custo-escrito-diferente-do-padrão-do-fornecedor) | Centro de custo diferente do padrão do fornecedor | Se o centro de custo escrito no pagamento difere do padrão do fornecedor, o agente escala em vez de enviar. Evita mandar um comprovante, inclusive o da folha, para a área errada. |
 | [D-031](docs/DECISOES.md#d-031-entrega-da-resposta-ao-solicitante) | Entrega da resposta a quem pediu | O case pede a decisão e um rascunho de resposta, mas não diz por onde a resposta chega a quem pediu. Nada é enviado nem integrado: o canal de volta e a revisão do financeiro são hipótese de produção. |
+
+</details>
 
 ### Regras da política
 
