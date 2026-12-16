@@ -22,7 +22,7 @@ Este repositório resolve o case prático **Next AI | Banca de Gestores**, do pr
 
 *O que o case solicita:* Um agente que escolha, para cada pedido, uma de três ações. A política de atendimento tem 6 regras sobre quem pode receber o quê (por exemplo, o comprovante da folha de pagamento só pode ir para RH ou Finanças). O erro mais grave é enviar um comprovante a quem não tem permissão. O enunciado completo está na [página do case](https://public-html-3cbcc7.netlify.app/#desafio).
 
-**O que este projeto faz.** Lê o pedido, entende o que foi pedido mesmo com "ontem", datas sem ano, valores aproximados e fornecedores com o nome errado, procura o pagamento certo na base, aplica as 6 regras e escreve a resposta, em português e em até 5 linhas.
+**O que este projeto faz:** Lê o pedido, entende o que foi pedido mesmo com "ontem", datas sem ano, valores aproximados e fornecedores com o nome errado, procura o pagamento certo na base, aplica as 6 regras e escreve a resposta, em português e em até 5 linhas.
 
 | | Ação | Quando | Pedidos | % |
 |:-:|---|---|--:|--:|
@@ -37,8 +37,8 @@ Essa tabela mostra a distribuição das ações no `predicoes.csv` (7.800 pedido
 
 **O resultado, medido.**
 
-- **0 erros graves no gabarito de treino:** nenhum envio indevido nem comprovante errado nos 200 pedidos, e as ações coincidem com as do gabarito em 200 de 200.
-- **0 violações no teste de estresse de permissão:** 41.432 combinações de pedido e área, conferidas por um critério escrito à parte ([detalhes](#conferências-sem-gabarito-8000-pedidos)).
+- **Erros graves no gabarito de treino (zero):** nenhum envio indevido nem comprovante errado nos 200 pedidos, e as ações coincidem com as do gabarito em 200 de 200.
+- **Violações no teste de estresse de permissão(zero):** 41.432 combinações de pedido e área, conferidas por um critério escrito à parte ([detalhes](#conferências-sem-gabarito-8000-pedidos)).
 
 > [!WARNING]
 > **Ressalva:** os 200 pedidos do gabarito foram consultados durante o desenvolvimento, e os 10 erros que sobravam (eram 190 de 200 antes) motivaram a alternativa A da [D-021](docs/DECISOES.md). Por isso o 200 de 200 **não estima o acerto nos 7.800 pedidos**. Detalhes em [Resultados medidos](#gabarito-de-treino-200-pedidos).
@@ -79,7 +79,7 @@ Solicitantes de oito áreas pedem comprovantes de pagamento em texto livre, por 
 - `pedir_informacao`: diz exatamente o que falta para localizar o pagamento;
 - `escalar`: encaminha ao time financeiro, quando o comprovante não existe ou o solicitante não tem permissão.
 
-A base tem 150.000 registros de comprovantes em 175 arquivos (XML, TXT e Excel, com defeitos de qualidade) e 8.000 pedidos. O erro mais grave é enviar um comprovante a quem não tem permissão; por isso, na dúvida, o agente pergunta ou escala, e nunca envia. Todas as regras estão em código, de forma determinística, sem LLM.
+A base tem 150.000 registros de comprovantes em 175 arquivos (XML, TXT e Excel, com defeitos de qualidade) e 8.000 pedidos. O erro mais grave é enviar um comprovante a quem não tem permissão; por isso, na dúvida, o agente pergunta ou escala, e nunca envia. Todas as regras estão em código, de forma determinística.
 
 ## Como o agente decide
 
@@ -108,6 +108,7 @@ A área de quem pediu vem sempre do cadastro, nunca do texto do pedido ([D-015](
 
 - Python 3.11 ou superior. O projeto foi desenvolvido e testado em Python 3.14.6 ([D-008](docs/DECISOES.md)); **não foi testado em 3.11**.
 - Git e um terminal: macOS, Linux ou Windows (PowerShell ou Prompt de Comando). Os comandos de **Windows** ficam nos blocos "No Windows" e **não foram executados**: o projeto foi desenvolvido e testado em macOS. A leitura e a gravação de arquivos usam codificação explícita e o `predicoes.csv` é sempre gravado com fim de linha `\n`, mas o SHA-256 no Windows não foi medido.
+- **Ambiente em que foi executado:** macOS, Python 3.14.6, no terminal do IntelliJ IDEA Ultimate. Nele rodaram os 315 testes automatizados (`pytest`) e o pipeline completo. O IntelliJ é só o editor usado, não é requisito.
 
 ### 2. Instalar
 
@@ -121,7 +122,7 @@ pip install -r requirements.txt
 ```
 
 <details>
-<summary><b>No Windows</b> (PowerShell ou Prompt de Comando; não testado pelo autor)</summary>
+<summary><b>No Windows</b> (PowerShell ou Prompt de Comando)</summary>
 
 <br>
 
@@ -262,6 +263,23 @@ ruff format --check .
 
 Os testes usam só dados sintéticos criados no próprio teste. Eles rodam sem a base.
 
+**O que os 315 testes comprovam**, com destaque para o tratamento e a leitura de cada formato:
+
+| O que é comprovado | Arquivo de teste |
+|---|---|
+| Leitura dos comprovantes em **XML** (os 2 layouts), conserto de defeitos e marca de registro truncado | `tests/test_parser_xml.py` |
+| Leitura dos comprovantes em **TXT** (os 3 layouts: pipe, ponto e vírgula e largura fixa), rodapé e arquivo que não é UTF-8 | `tests/test_parser_txt.py` |
+| Leitura dos comprovantes em **Excel** (cabeçalho e abas que variam, aba oculta, linha de total) | `tests/test_parser_excel.py` |
+| Tabela única de comprovantes e códigos de defeito | `tests/test_tabela.py` |
+| Leitura dos pedidos em **CSV**, **Slack** (JSON) e **e-mail** (`.eml`), e a tabela única de pedidos | `tests/test_pedidos_leitores.py`, `tests/test_pedidos_tabela.py` |
+| Extração de data, valor e fornecedor do texto livre | `tests/test_pedidos_extracao.py` |
+| Busca do pagamento certo | `tests/test_busca.py` |
+| As regras da política: um teste por regra (1, 2, 3, 5 e 6) mais os casos de borda | `tests/test_politica.py` |
+| Regra 4 (conta mascarada, sem código de barras) e a guarda de segurança das respostas | `tests/test_mascaramento.py` |
+| Ordem de precedência e redação das respostas | `tests/test_decisao.py` |
+| Validação e publicação do `predicoes.csv` | `tests/test_predicoes.py` |
+| Avaliação no gabarito, conferências sem gabarito, perfilamento e medição da D-021 | `tests/test_avaliacao.py`, `tests/test_conferencias.py`, `tests/test_perfilar_base.py`, `tests/test_medir_nome_ambiguo.py` |
+
 ## O que o repositório entrega
 
 | Item | Onde |
@@ -296,6 +314,7 @@ Também fazem parte: `requirements.txt`, `pyproject.toml`, `LICENSE` (MIT) e o `
 
 `id_pedido`, `acao`, `protocolo`, `arquivo`, `justificativa`, `resposta_rascunho`, nessa ordem, em UTF-8, com fim de linha LF ([D-001](docs/DECISOES.md)).
 
+- O site do case escreve `Id_pedido`, `Protocolo`, `Arquivo` e `Justificativa` com inicial maiúscula, mas pede "o padrão do CSV de treino", que usa minúsculas (`id_pedido`, `acao`, `protocolo`, `arquivo`, `motivo`). Seguimos o CSV de treino, e a `justificativa` corresponde à `motivo` dele. Trocar a grafia custa uma linha de código ([D-001](docs/DECISOES.md)).
 - `acao` é a **única** coluna que autoriza um envio. `protocolo` e `arquivo` também aparecem em algumas escaladas e perguntas, para o financeiro conferir ([D-028](docs/DECISOES.md)).
 - `resposta_rascunho` tem até 5 linhas e nunca traz conta de destino nem código de barras.
 
@@ -429,8 +448,20 @@ Não há gabarito para esses 7.800 pedidos: os números acima mostram a distribu
 │   ├── qualidade_dados.md
 │   ├── avaliacao.md
 │   └── REGISTRO_IA.md
-└── data/                      # NÃO versionado: raw/ (a base) e processed/ (saídas intermediárias)
+└── data/                      # só o README é versionado; raw/ (a base) e processed/ ficam só na sua máquina
 ```
+
+**As pastas que o case pede e onde estão:**
+
+| O case pede pastas para | Onde está |
+|---|---|
+| Dados de entrada | `data/raw/` (a base do candidato, só na sua máquina e fora do Git). O [`data/README.md`](data/README.md) explica como preenchê-la |
+| Código de tratamento | `src/nextai/parsers/` (comprovantes), `src/nextai/pedidos/` (pedidos) e `src/nextai/cadastros.py` |
+| Agente | `src/nextai/busca.py`, `politica.py`, `decisao.py`, `mascaramento.py` e `predicoes.py` |
+| Testes | `tests/` |
+| Resultados | [`predicoes.csv`](predicoes.csv) na raiz, para ser achado de imediato, e as medições em [`docs/avaliacao.md`](docs/avaliacao.md); as saídas intermediárias ficam em `data/processed/`, fora do Git |
+
+O código de tratamento e o agente moram no mesmo pacote, em módulos separados: cada etapa lê o arquivo da anterior ([`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)).
 
 ## Dados e segurança
 

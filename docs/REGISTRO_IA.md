@@ -499,3 +499,35 @@ Ferramentas: Claude (chat, em um Projeto) e Claude Code (no repositório).
 - **Gamma, primeira tentativa:** tema bege, texto denso, setas sobrepostas; o autor rejeitou. Na segunda, ficaram no PNG os rótulos "(verde)", "(amarelo)" e "(laranja)" e uma seta solta; o autor preferiu manter.
 - **Deck:** o primeiro render tinha o título da capa sobre o subtítulo, uma lista do último slide passando do cartão e uma etiqueta do exemplo ("sem protocolo") que não cabe num pedido; corrigi antes de entregar.
 - Corrigi o texto do Claude Code da sessão 16 que dizia "sem emojis": a tabela das regras e a das ações usam quadrados coloridos, a pedido do autor.
+
+**Continuação da sessão 17 (madrugada e manhã de 16/12, no mesmo chat):**
+
+**Prompts (resumo):**
+- Descrição e tópicos do About do GitHub; uma imagem do Gamma que comparasse as duas execuções medidas (primeiro com cartões de texto, depois com relógio digital e ampulheta); recolher "O que foi implementado" e "O que ficou fora de escopo" em listas suspensas; desenhar a estrutura da base; incluir os comandos de Windows.
+- Ajustes na apresentação: identificação da autora na capa, ETL, demonstração em Streamlit, slide final com o uso de IA, animações no PowerPoint, fundo mais moderno e um roteiro de fala por slide (em Word e nas notas do orador).
+- Melhorar a frase do ambiente de teste e checar o README contra os 8 itens do case.
+
+**Produzido:**
+- `docs/img/tempo-execucoes.png` (Gamma, plano gratuito) e `docs/img/base-estrutura.svg` (desenho original, gerado por código).
+- No `README.md`: dois blocos recolhíveis, comandos de Windows (declarados como não testados), o ambiente em que foi executado, a explicação da grafia das colunas do `predicoes.csv`, o quadro do que cada teste comprova e o mapa das pastas que o case pede.
+- `data/README.md` e, no `.gitignore`, a regra `data/*` com a exceção `!data/README.md`: a pasta de entrada passa a aparecer no GitHub, sem a base.
+- Um resumo "Em um minuto" no topo de `docs/ARQUITETURA.md`, porque o case pede um documento curto.
+- Apresentação, **fora do repositório**: 10 slides com transição e animações nativas, fundo novo e o roteiro de fala nas notas do orador, mais um roteiro em Word.
+
+**Verificações:** no README, LF, blocos recolhíveis balanceados (7 abertos e 7 fechados), âncoras, arquivos citados existentes, nenhum e-mail e nenhuma sequência de 9 ou mais dígitos; no Git, `git check-ignore` confirmando que a base e as saídas intermediárias continuam ignoradas e só o `data/README.md` entra. Na apresentação, o validador de PPTX sem erros; as animações lidas de volta pelo LibreOffice (3, 3, 2 e 2 cliques nos slides 2, 3, 6 e 7); o texto dos slides idêntico entre as versões; as notas somando 15:00; as palavras de cada fala contra o tempo do slide, a 135 palavras por minuto. **Não abri o PowerPoint de verdade**: animações e fundo foram conferidos só por esses meios. Os comandos de Windows e o Python 3.11 seguem sem execução.
+
+**Pontos que a autora deve saber:**
+- A descrição e os tópicos do About **não foram aplicados pela IA** (o token do ambiente era inválido e o navegador não estava logado no GitHub): a autora cola o texto.
+- Os números de impacto em horas dos slides e do roteiro continuam sendo premissas, não medições.
+- O `predicoes.csv` fica na raiz, e não numa pasta `resultados/`, para ser achado de imediato; o README mapeia as pastas do case.
+
+**Mudanças em regras, limiares, textos de resposta ou código:** nenhuma.
+
+**Aceito:** o fundo escuro com acabamento de vidro fosco, as animações com cliques nos slides 2, 3, 6 e 7, o roteiro por slide, o quadro de testes e o mapa de pastas no README.
+
+**Rejeitado ou revisado manualmente:**
+- A primeira imagem do Gamma (cartões de texto, sem desenho do tempo) foi recusada pela autora; a segunda, com relógio digital e ampulheta, foi aceita.
+- A versão de 12 slides (identificação e agradecimento como slides extras) não foi adotada por causa do limite de 10 slides do case; a identificação foi fundida à capa.
+- A autora pediu para não destacar "sem LLM" na apresentação e retirou a expressão de um parágrafo do README; o fato continua na arquitetura e no custo.
+- Corrigi uma frase minha, "o projeto roda em qualquer terminal", que contradizia o próprio README (o Windows não foi testado).
+- Mantive as cores do programa (roxo, verde-limão e laranja) em vez de trocar por preto e dourado.

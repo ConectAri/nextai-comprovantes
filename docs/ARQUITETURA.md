@@ -2,6 +2,14 @@
 
 Como o agente é montado, por que cada peça existe e o que foi descartado. Para rodar, veja o [README](../README.md). As decisões citadas como D-xxx estão em [DECISOES.md](DECISOES.md); os números, em [avaliacao.md](avaliacao.md) e [qualidade_dados.md](qualidade_dados.md).
 
+**Em um minuto.** São nove etapas em lote, cada uma lendo o arquivo da anterior (tabela da seção 1). Três escolhas explicam o desenho:
+
+- **Regras em código decidem a ação.** O erro mais grave exige comportamento previsível e auditável, e há só 200 exemplos rotulados para validar um modelo. Alternativas descartadas: LLM ou classificador decidindo a ação, e LLM redigindo as respostas (seção 6).
+- **A busca só identifica o pagamento; a política decide a permissão.** Cada regra é uma função pura, testável uma a uma, e a área de quem pede vem sempre do cadastro, nunca do texto do pedido.
+- **O agente entrega decisões e rascunhos, e não envia nada.** Há quatro pontos de intervenção humana: escalar (financeiro), pedir informação (solicitante), revisão do financeiro antes de qualquer mensagem e conferência prioritária dos 284 nomes aproximados (seção 7). A revisão é recomendação, ainda não implementada.
+
+O resto do documento detalha: componentes (seção 3), alternativas descartadas (seção 6) e pontos de intervenção humana (seção 7).
+
 ## 1. Visão geral
 
 O agente é um **pipeline em lote e determinístico**: cada etapa lê o arquivo da anterior, grava o seu e não depende de serviço externo. Não há LLM em nenhuma etapa ([D-007](DECISOES.md), [D-009](DECISOES.md)).

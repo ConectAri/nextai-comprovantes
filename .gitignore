@@ -222,7 +222,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-data/
+data/*
+!data/README.md
 *.zip
 *.parquet
 .env
