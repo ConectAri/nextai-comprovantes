@@ -156,6 +156,9 @@ Um código `D-nnn` é uma **decisão** do projeto, numerada na ordem em que foi 
 > [!TIP]
 > **Sem a base à mão?** Os passos 1, 2 e 5 bastam para rodar os 315 testes, que usam só dados sintéticos. O pipeline completo (passos 3 e 4) precisa da base.
 
+> [!NOTE]
+> **Veja antes de rodar.** Há uma gravação de tela, sem áudio (8 MB), do passo a passo abaixo, feita em 16/12/2026 num clone limpo do repositório, no macOS. Abra a [Release v1.0](https://github.com/ConectAri/nextai-comprovantes/releases/tag/v1.0) e clique em `demonstracao-rodar-do-zero.mp4`, em "Assets". O vídeo é uma evidência complementar: o que vale é o conteúdo do repositório.
+
 ### 1. Requisitos
 
 - Python 3.11 ou superior. O projeto foi desenvolvido em Python 3.14.6 ([D-008](docs/DECISOES.md)), no macOS, onde rodaram os testes e o pipeline completo. Em 16/12/2026, num clone limpo do GitHub, em Linux e sem a base, os 315 testes e o `ruff` também passaram em **3.11, 3.12 e 3.13**. O pipeline completo sobre a base **só foi executado em 3.14.6**.
@@ -379,7 +382,7 @@ Com destaque para o tratamento e a leitura de cada formato:
 Todos os documentos e pastas do repositório. Abra a lista para ver cada um e onde está; os 8 itens que o case pede estão logo abaixo, em "Os 8 itens do case".
 
 <details>
-<summary><b>Ver todos os arquivos entregues</b> (10 itens)</summary>
+<summary><b>Ver todos os arquivos entregues</b> (11 itens)</summary>
 
 <br>
 
@@ -395,6 +398,7 @@ Todos os documentos e pastas do repositório. Abra a lista para ver cada um e on
 | Estimativa de custo: gasto no exercício, projeção para produção e otimização | [`docs/CUSTO.md`](docs/CUSTO.md) |
 | Visão geral para a avaliação: um resumo por critério, com a prova de cada afirmação | [`docs/RELATORIO_TECNICO.md`](docs/RELATORIO_TECNICO.md) |
 | Registro de uso de IA | [`docs/REGISTRO_IA.md`](docs/REGISTRO_IA.md) |
+| Gravação do rodar do zero, sem áudio (evidência complementar, fora do histórico do Git) | [Release v1.0](https://github.com/ConectAri/nextai-comprovantes/releases/tag/v1.0), arquivo `demonstracao-rodar-do-zero.mp4` |
 
 </details>
 
